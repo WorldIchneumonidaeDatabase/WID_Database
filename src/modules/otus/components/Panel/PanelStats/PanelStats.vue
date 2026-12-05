@@ -6,28 +6,48 @@
       legend=""
     />
     <VCardHeader class="flex justify-between">
-      <h2 class="text-md">Names by rank</h2>
+      <h2 class="text-md">Names in the catalogue</h2>
       <PanelDropdown
         panel-key="taxonomy"
         :menu-options="menuOptions"
       />
     </VCardHeader>
-    <VCardContent
-      class="text-sm overflow-auto"
-      tabindex="0"
-    >
-      <table class="st-table">
+    <VCardContent class="text-sm">
+      <!-- One rank (e.g. a species): the names, by kind, and a bar -->
+      <template v-if="rows.length === 1">
+        <dl class="st-tiles">
+          <div
+            v-for="k in kinds"
+            :key="k"
+          >
+            <dt><span :class="['st-dot', `is-${k}`]" />{{ k === 'valid' && rows[0].valid === 1 ? 'Valid name' : LABELS[k] }}</dt>
+            <dd :class="`is-${k}`">{{ fmt(rows[0][k]) }}</dd>
+          </div>
+        </dl>
+        <div
+          class="st-bar mt-3"
+          aria-hidden="true"
+        >
+          <span
+            v-for="k in kinds"
+            :key="k"
+            :class="`is-${k}`"
+            :style="{ width: pct(rows[0][k], rows[0].total) }"
+          />
+        </div>
+      </template>
+
+      <!-- Several ranks (genus, tribe, family…): one row per rank -->
+      <table
+        v-else-if="rows.length"
+        class="st-table"
+      >
         <caption class="sr-only">
-          Summary of taxonomic names by rank, showing valid extant names, fossil names, invalid names, and total counts.
+          Names in the catalogue by rank: valid names, synonyms, and other combinations and spellings.
         </caption>
         <thead>
           <tr>
             <th scope="col">Rank</th>
-            <th
-              scope="col"
-              class="st-barcol"
-              aria-hidden="true"
-            />
             <th
               v-if="isAdvancedView"
               scope="col"
@@ -37,30 +57,14 @@
               Taxa
             </th>
             <th
-              scope="col"
-              class="st-num st-h st-h-valid"
-            >
-              Valid
-            </th>
-            <th
-              v-if="hasFossils"
-              scope="col"
-              class="st-num st-h st-h-fossil"
-            >
-              Fossil
-            </th>
-            <th
-              scope="col"
-              class="st-num st-h st-h-invalid"
-            >
-              Invalid
-            </th>
-            <th
+              v-for="k in kinds"
+              :key="k"
               scope="col"
               class="st-num"
             >
-              Total
+              <span :class="['st-dot', `is-${k}`]" />{{ SHORT[k] }}
             </th>
+            <th scope="col"><span class="sr-only">Share of each kind</span></th>
           </tr>
         </thead>
         <tbody>
@@ -75,93 +79,91 @@
               {{ r.rank }}
             </th>
             <td
-              class="st-barcol"
-              aria-hidden="true"
-            >
-              <span class="st-bar">
-                <span
-                  v-if="r.extant"
-                  class="st-valid"
-                  :style="{ flexGrow: r.extant }"
-                />
-                <span
-                  v-if="r.fossil"
-                  class="st-fossil"
-                  :style="{ flexGrow: r.fossil }"
-                />
-                <span
-                  v-if="r.invalid"
-                  class="st-invalid"
-                  :style="{ flexGrow: r.invalid }"
-                />
-              </span>
-            </td>
-            <td
               v-if="isAdvancedView"
               class="st-num"
             >
               {{ fmt(r.taxa) }}
             </td>
-            <td class="st-num st-strong">{{ fmt(r.extant) }}</td>
             <td
-              v-if="hasFossils"
-              class="st-num"
+              v-for="k in kinds"
+              :key="k"
+              :class="['st-num', `is-${k}`]"
             >
-              {{ fmt(r.fossil) }}
+              {{ fmt(r[k]) }}
             </td>
-            <td class="st-num">{{ fmt(r.invalid) }}</td>
-            <td class="st-num st-total">{{ fmt(r.total) }}</td>
+            <td class="st-barcol">
+              <span
+                class="st-bar"
+                aria-hidden="true"
+              >
+                <span
+                  v-for="k in kinds"
+                  :key="k"
+                  :class="`is-${k}`"
+                  :style="{ width: pct(r[k], r.total) }"
+                />
+              </span>
+            </td>
           </tr>
         </tbody>
       </table>
+
+      <p
+        v-if="rows.length"
+        class="st-note mt-3"
+      >
+        Invalid names are the other names of a taxon, each with its own author and date (synonyms, homonyms,
+        unavailable names). Combinations are the same names moved to other genera or spelt differently over time;
+        they appear in the Nomenclature history.
+      </p>
+      <span v-else-if="!store.catalog.isLoading">No names counted.</span>
     </VCardContent>
   </VCard>
 </template>
 
 <script setup>
+// Names counted in the catalogue under this taxon, per rank: valid names (extant and, when
+// there are any, fossil), synonyms, and other combinations and spellings.
 import { computed, ref } from 'vue'
 import { useOtuStore } from '@/modules/otus/store/store'
 import PanelDropdown from '../PanelDropdown.vue'
 import { locale } from '@/i18n/index.js'
 
-const props = defineProps({
-  otuId: {
-    type: [Number, String],
-    required: true
-  },
-
-  taxonId: {
-    type: [Number, String],
-    required: true
-  },
-
-  taxon: {
-    type: Object,
-    default: undefined
-  },
-
-  otu: {
-    type: Object,
-    default: undefined
-  }
+defineProps({
+  otuId: { type: [Number, String], required: true },
+  taxonId: { type: [Number, String], required: true },
+  taxon: { type: Object, default: undefined },
+  otu: { type: Object, default: undefined }
 })
 
 const store = useOtuStore()
 const fmt = (n) => Number(n || 0).toLocaleString(locale.value || 'en')
 
-const rows = computed(() =>
-  Object.values(store.catalog.stats || {}).map(({ rank, taxa, names = {} }) => ({
-    rank,
-    taxa,
-    extant: names.valid_extant || 0,
-    fossil: names.valid_fossil || 0,
-    invalid: names.invalid || 0,
-    total: (names.valid || 0) + (names.invalid || 0)
-  }))
-)
-const hasFossils = computed(() => rows.value.some((r) => r.fossil))
-const isAdvancedView = ref(false)
+const LABELS = { valid: 'Valid names', fossil: 'Valid fossil names', synonyms: 'Invalid names', other: 'Combinations' }
+const SHORT = { valid: 'Valid', fossil: 'Fossil', synonyms: 'Invalid', other: 'Combinations' }
 
+const rows = computed(() =>
+  (Array.isArray(store.catalog.stats) ? store.catalog.stats : Object.values(store.catalog.stats || {}))
+    .map(({ rank, taxa, names = {} }) => {
+      const allValid = Number(names.valid) || 0
+      const fossil = Number(names.valid_fossil) || 0
+      const valid = names.valid_extant !== undefined ? Number(names.valid_extant) || 0 : allValid - fossil
+      const invalid = Number(names.invalid) || 0
+      // TaxonWorks counts every invalid name: synonyms (other names of the taxon, each with its
+      // own author and date) and later combinations and spellings of the same names. "taxa" counts
+      // valid names plus synonyms, so the difference splits the two.
+      const synonyms = Math.min(invalid, Math.max(0, (Number(taxa) || 0) - allValid))
+      const other = invalid - synonyms
+      return { rank, taxa, valid, fossil, synonyms, other, total: allValid + invalid }
+    })
+    .filter((r) => r.total > 0)
+)
+
+const hasFossils = computed(() => rows.value.some((r) => r.fossil))
+const kinds = computed(() => (hasFossils.value ? ['valid', 'fossil', 'synonyms', 'other'] : ['valid', 'synonyms', 'other']))
+const pct = (n, total) => (total ? `${(n / total) * 100}%` : '0%')
+
+const isAdvancedView = ref(false)
 const menuOptions = computed(() => [
   {
     label: isAdvancedView.value ? 'Hide taxa' : 'Show taxa',
@@ -171,6 +173,37 @@ const menuOptions = computed(() => [
 </script>
 
 <style scoped>
+.st-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.75rem;
+}
+.st-tiles > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.st-tiles dt {
+  min-height: 2.6em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  line-height: 1.3;
+}
+.st-tiles dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.st-tiles dd.is-valid,
+.st-table td.is-valid {
+  color: rgb(var(--color-primary));
+  font-weight: 700;
+}
 .st-table {
   width: 100%;
   border-collapse: collapse;
@@ -203,45 +236,20 @@ const menuOptions = computed(() => [
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.st-strong {
-  font-weight: 700;
-  color: rgb(var(--color-primary));
-}
-.st-total {
-  font-weight: 600;
-}
 .st-barcol {
-  width: 40%;
+  width: 30%;
   min-width: 5rem;
 }
 .st-bar {
   display: flex;
   height: 0.5rem;
-  gap: 2px;
   border-radius: 999px;
   overflow: hidden;
   background: rgba(var(--color-base-muted), 0.5);
 }
 .st-bar span {
-  min-width: 4px;
-}
-.st-h::before {
-  content: '';
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-right: 0.3rem;
-  border-radius: 999px;
-  vertical-align: 1px;
-}
-.st-h-valid::before {
-  background: rgb(var(--color-primary));
-}
-.st-h-fossil::before {
-  background: rgb(130, 70, 180);
-}
-.st-h-invalid::before {
-  background: rgb(var(--color-secondary));
+  display: block;
+  height: 100%;
 }
 .st-dot {
   display: inline-block;
@@ -251,13 +259,25 @@ const menuOptions = computed(() => [
   border-radius: 999px;
   vertical-align: 1px;
 }
-.st-valid {
+.is-valid.st-dot,
+.st-bar span.is-valid {
   background: rgb(var(--color-primary));
 }
-.st-fossil {
+.is-fossil.st-dot,
+.st-bar span.is-fossil {
   background: rgb(130, 70, 180);
 }
-.st-invalid {
+.is-synonyms.st-dot,
+.st-bar span.is-synonyms {
   background: rgb(var(--color-secondary));
+}
+.is-other.st-dot,
+.st-bar span.is-other {
+  background: rgba(var(--color-base-muted), 1);
+}
+.st-note {
+  font-size: 0.75rem;
+  opacity: 0.7;
+  line-height: 1.45;
 }
 </style>

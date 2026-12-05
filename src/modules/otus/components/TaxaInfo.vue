@@ -20,7 +20,14 @@
         :title="store.taxon.short_status"
       >
         <span class="h-1.5 w-1.5 rounded-full bg-current" />
-        {{ store.taxon.cached_is_available === false ? 'Unavailable' : 'Invalid' }}
+        {{ isUnavailable ? 'Unavailable' : 'Invalid' }}<template v-if="kindLabel"> · {{ kindLabel }}</template>
+      </span>
+      <!-- a valid name can still carry a status, e.g. nomen dubium -->
+      <span
+        v-if="store.taxon.is_valid && status.classification && !status.classification.unavailable"
+        class="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200"
+      >
+        {{ status.classification.kind }}
       </span>
       <span
         v-for="status in store.taxon.descorator_status"
@@ -37,12 +44,40 @@
       v-html="store.taxon.full_name_tag"
     />
 
-    <!-- A not-valid name: say so plainly and link to the valid one -->
+    <!-- What kind of invalid or unavailable name this is, and the name it points to
+         (e.g. "Junior primary homonym of …", "Nomen nudum: …") -->
+    <div
+      v-if="!store.taxon.is_valid && (status.classification || status.relations.length)"
+      class="mt-3 inline-flex flex-col gap-1 rounded-lg bg-red-400/10 ring-1 ring-red-300/30 px-3 py-1.5 text-sm text-white/85"
+      :class="isUnavailable && 'bg-white/10 ring-white/20'"
+    >
+      <p v-if="status.classification">{{ status.classification.en }}</p>
+      <p
+        v-for="r in status.relations"
+        :key="r.objectId"
+        class="flex flex-wrap items-baseline gap-x-2"
+      >
+        <span>{{ r.def ? r.def.en : r.tag }}</span>
+        <RouterLink
+          v-if="r.otuId"
+          :to="{ name: 'otus-id-overview', params: { id: r.otuId } }"
+          class="font-semibold text-white underline underline-offset-2 [&_i]:italic"
+          ><span v-html="r.html"
+        /></RouterLink>
+        <span
+          v-else
+          class="font-semibold text-white [&_i]:italic"
+          v-html="r.html"
+        />
+      </p>
+    </div>
+
+    <!-- A not-valid name: link to the valid one (when not already named above) -->
     <p
-      v-if="validName"
+      v-if="validName && !status.relations.some((r) => Number(r.objectId) === Number(store.taxon.cached_valid_taxon_name_id))"
       class="mt-3 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-red-400/10 ring-1 ring-red-300/30 px-3 py-1.5 text-sm text-white/85"
     >
-      <span>{{ store.taxon.cached_is_available === false ? 'Unavailable name.' : 'Invalid name.' }}</span>
+      <span>{{ isUnavailable ? 'Unavailable name.' : 'Invalid name.' }}</span>
       <span>Valid name:</span>
       <RouterLink
         v-if="validName.otuId"
@@ -101,6 +136,7 @@ import { makeAPIRequest } from '@/utils/request'
 import { useRoute } from 'vue-router'
 import { useOtuStore } from '../store/store'
 import CommonNames from './CommonNames.vue'
+import { loadNameStatus } from '../helpers/nameStatus.js'
 
 const store = useOtuStore()
 const route = useRoute()
@@ -131,6 +167,57 @@ watch(
   },
   { immediate: true }
 )
+// Status of this name (relationships and classifications in TaxonWorks), in ICZN terms
+const status = ref({ classification: null, relations: [] })
+const isUnavailable = computed(() => store.taxon?.cached_is_available === false || !!status.value.classification?.unavailable)
+const KIND_LABEL = {
+  synonym: 'junior synonym',
+  homonym: 'junior homonym',
+  misspelling: 'incorrect spelling',
+  emendation: 'unjustified emendation',
+  suppressed: 'suppressed',
+  misapplied: 'misapplied name',
+  'nomen nudum': 'nomen nudum',
+  infrasubspecific: 'infrasubspecific name',
+  'nomen dubium': 'nomen dubium',
+  'nomen oblitum': 'nomen oblitum'
+}
+const kindLabel = computed(() => {
+  const kind = status.value.classification?.kind || status.value.relations[0]?.def?.kind
+  return KIND_LABEL[kind] || ''
+})
+watch(
+  () => store.taxon?.id,
+  async (id) => {
+    status.value = { classification: null, relations: [] }
+    if (!id) return
+    const s = await loadNameStatus(id)
+    const ids = [...new Set(s.relations.map((r) => r.objectId).filter(Boolean))]
+    const otuOf = new Map()
+    const htmlOf = new Map()
+    await Promise.all(
+      ids.map(async (oid) => {
+        try {
+          const [{ data: tn }, { data: otus }] = await Promise.all([
+            makeAPIRequest.get(`/taxon_names/${oid}`),
+            makeAPIRequest.get('/otus', { params: { 'taxon_name_id[]': oid } })
+          ])
+          htmlOf.set(oid, `${tn.cached_html || tn.cached}${tn.cached_author_year ? ' ' + tn.cached_author_year : ''}`)
+          otuOf.set(oid, otus?.[0]?.id || null)
+        } catch {
+          /* name only */
+        }
+      })
+    )
+    if (store.taxon?.id !== id) return
+    status.value = {
+      classification: s.classification,
+      relations: s.relations.map((r) => ({ ...r, html: htmlOf.get(r.objectId) || r.objectName, otuId: otuOf.get(r.objectId) || null }))
+    }
+  },
+  { immediate: true }
+)
+
 const commonNames = computed(() => store.taxonomy.commonNames?.length)
 
 const plain = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()
