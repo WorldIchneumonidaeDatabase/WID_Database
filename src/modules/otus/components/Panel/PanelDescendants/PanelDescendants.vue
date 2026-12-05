@@ -21,6 +21,11 @@
           class="ds-count ds-count--syn"
           ><b class="mr-1">{{ counts.syn }}</b><span>{{ counts.syn === 1 ? 'synonym' : 'synonyms' }}</span></span
         >
+        <span
+          v-if="counts.invalid"
+          class="ds-count ds-count--invalid"
+          ><b class="mr-1">{{ counts.invalid }}</b><span>invalid or unavailable</span></span
+        >
       </h2>
       <PanelDropdown panel-key="panel:descendants" />
     </VCardHeader>
@@ -56,7 +61,9 @@ const taxonomy = ref(null)
 const isLoading = ref(false)
 
 const counts = computed(() => ({
-  desc: taxonomy.value?.descendants?.length || 0,
+  // valid descendants only; invalid names that are not synonyms are counted apart
+  desc: (taxonomy.value?.descendants || []).filter((d) => d.is_valid !== false).length,
+  invalid: (taxonomy.value?.descendants || []).filter((d) => d.is_valid === false).length,
   syn: taxonomy.value?.nomenclatural_synonyms?.length || 0
 }))
 
@@ -97,6 +104,10 @@ watch(
   font-size: 0.7rem;
   font-weight: 600;
   background: rgba(var(--color-base-muted), 0.8);
+}
+.ds-count--invalid {
+  background: rgba(220, 38, 38, 0.12);
+  color: rgb(185, 28, 28);
 }
 .ds-count--syn {
   background: rgba(var(--color-secondary), 0.2);

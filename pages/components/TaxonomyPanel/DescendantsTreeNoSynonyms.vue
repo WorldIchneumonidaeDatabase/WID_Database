@@ -19,13 +19,14 @@
         class="tree"
       >
         <template
-          v-for="item in descendants"
+          v-for="item in descendants.filter((d) => d.is_valid !== false)"
           :key="item.otu_id"
         >
           <AnimationOpacity>
             <DescendantsTree
               v-if="isTreeVisible"
               :taxonomy="item"
+              valid-only
             />
           </AnimationOpacity>
         </template>

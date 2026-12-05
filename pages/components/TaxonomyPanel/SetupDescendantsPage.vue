@@ -35,6 +35,8 @@ const taxonomyNoSynonyms = computed(() => {
   // Remove all synonyms recursively
   const removeSynonyms = (node) => {
     node.nomenclatural_synonyms = []
+    // and the invalid names that are not synonyms (TaxonWorks #5201)
+    if (node.descendants) node.descendants = node.descendants.filter((d) => d.is_valid !== false)
     if (node.descendants && node.descendants.length) {
       node.descendants.forEach(removeSynonyms)
     }
