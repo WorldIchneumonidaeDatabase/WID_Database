@@ -45,6 +45,9 @@ jobs:
       - name: Build public view
         run: npm run build
 
+      - name: Pages for search engines (one per taxon) and sitemap
+        run: node scripts/seo-pages.mjs
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
