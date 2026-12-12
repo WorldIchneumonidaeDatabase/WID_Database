@@ -47,7 +47,17 @@ async function getAll(endpoint, params = {}) {
 }
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const strip = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+const strip = (html) =>
+  String(html || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
 
@@ -105,12 +115,41 @@ for (const o of otus) {
   n++
 }
 
+// Identification keys (dichotomous keys built in TaxonWorks), at /key/<id>/
+let k = 0
+const keys = await getAll('leads').catch(() => [])
+for (const key of keys) {
+  if (!key.text) continue
+  let citation = ''
+  try {
+    const res = await fetch(`${API}/leads/key/${key.id}?project_token=${TOKEN}`)
+    if (res.ok) citation = strip((await res.json())?.metadata?.origin_citation)
+  } catch {}
+  const counts = [
+    key.couplets_count ? `${key.couplets_count} couplets` : '',
+    key.otus_count ? `${key.otus_count} taxa` : ''
+  ].filter(Boolean).join(', ')
+  const description = [
+    `${key.text}: interactive identification key${counts ? ` (${counts})` : ''} in the World Ichneumonidae Database.`,
+    strip(key.description),
+    citation ? `From: ${citation}` : ''
+  ].filter(Boolean).join(' ').slice(0, 300)
+  const urlPath = `/key/${key.id}/`
+  write(urlPath, page({ urlPath, title: `${key.text} - ${NAME}`, description, heading: key.text, text: description }))
+  urls.push(SITE + urlPath)
+  k++
+}
+
 // Fixed pages
 for (const p of STATIC) {
   const urlPath = `/${p}/`
   const label = p.replace(/([a-z])([A-Z])/g, '$1 $2')
-  const title = `${label.charAt(0).toUpperCase() + label.slice(1)} - ${NAME}`
-  write(urlPath, page({ urlPath, title, description: `${label.charAt(0).toUpperCase() + label.slice(1)} — ${NAME}` }))
+  const Label = label.charAt(0).toUpperCase() + label.slice(1)
+  const description =
+    p === 'keys'
+      ? 'Identification keys to Darwin wasps (Hymenoptera, Ichneumonidae): interactive dichotomous keys to subfamilies, genera and species in the World Ichneumonidae Database.'
+      : `${Label} — ${NAME}`
+  write(urlPath, page({ urlPath, title: p === 'keys' ? `Identification keys - ${NAME}` : `${Label} - ${NAME}`, description }))
   urls.push(SITE + urlPath)
 }
 
@@ -127,4 +166,4 @@ fs.writeFileSync(
 )
 fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 
-console.log(`SEO pages: ${n} taxa, ${STATIC.length} fixed pages, sitemap with ${urls.length} addresses (${((Date.now() - t0) / 1000).toFixed(1)} s)`)
+console.log(`SEO pages: ${n} taxa, ${k} keys, ${STATIC.length} fixed pages, sitemap with ${urls.length} addresses (${((Date.now() - t0) / 1000).toFixed(1)} s)`)

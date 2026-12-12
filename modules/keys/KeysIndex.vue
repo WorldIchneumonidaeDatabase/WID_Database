@@ -196,6 +196,18 @@
 </template>
 
 <script setup>
+import { useHead } from '@unhead/vue'
+
+useHead({
+  title: `Identification keys - ${__APP_ENV__.project_name}`,
+  meta: [
+    {
+      name: 'description',
+      content:
+        'Identification keys to Darwin wasps (Hymenoptera, Ichneumonidae): interactive dichotomous keys to subfamilies, genera and species in the World Ichneumonidae Database.'
+    }
+  ]
+})
 import { ref, computed, onMounted } from 'vue'
 import { makeAPIRequest } from '@/utils/request'
 import { sanitizeAndLinkifyHtml } from '@/utils'
