@@ -10,7 +10,7 @@
         </p>
       </div>
       <RouterLink
-        :to="news.length ? '/news' : '/RecentTaxa'"
+        :to="news.length ? '/news' : '/recenttaxa'"
         class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-color dark:text-secondary-color hover:underline"
       >
         {{ news.length ? 'All news' : 'See everything new' }}

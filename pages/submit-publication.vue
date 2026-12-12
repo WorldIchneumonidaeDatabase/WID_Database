@@ -20,7 +20,7 @@ const doi = parseDoi(useRoute().query.doi)
 const steps = [
   {
     title: 'Check the bibliography',
-    text: 'Search the <a href="#/resources/tw/filter/bibliography" class="underline">bibliography</a> first: the work may already be there.'
+    text: 'Search the <a href="/resources/tw/filter/bibliography" class="underline">bibliography</a> first: the work may already be there.'
   },
   { title: 'Give us the reference', text: 'Paste the DOI and the details fill in by themselves, or type them. Tell us which taxa it treats if you can.' },
   { title: 'We add it', text: 'A WID editor checks the work and adds it with its names and records. We may write to you with questions.' }

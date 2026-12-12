@@ -7,7 +7,7 @@
 //   - one small HTML page per taxon (dist/otus/<id>/overview/index.html) with the taxon's
 //     own title, description and canonical address;
 //   - one per identification key (dist/key/<id>/index.html);
-//   - the same for the fixed pages (files in pages/, plus keys and news) and, if set in
+//   - the same for the fixed pages (files in pages/, keys, news and config/seo.yml page_titles) and, if set in
 //     config/seo.yml, for extra pages such as genus profiles;
 //   - 404.html, so any other address still opens the site;
 //   - sitemap.xml (every address) and robots.txt (points to the sitemap).
@@ -169,21 +169,29 @@ if (seo.genus_pages?.path && seo.genus_pages?.root_taxon_name_id) {
   }
 }
 
-// Fixed pages: files in pages/ (top level and folders with index.vue), plus keys and news
+// Fixed pages: files in pages/ (top level and folders with index.vue), keys and news,
+// plus every address in config/seo.yml → page_titles (e.g. the bibliography search)
 const pagesDir = path.join(root, 'pages')
-const fixed = new Set(['keys', 'news'])
+const titles = seo.page_titles || {}
+const fixed = new Set(['/keys', '/news', ...Object.keys(titles).map((k) => '/' + k.replace(/^\/|\/$/g, ''))])
 for (const f of fs.existsSync(pagesDir) ? fs.readdirSync(pagesDir, { withFileTypes: true }) : []) {
-  if (f.isFile() && /\.(vue|md)$/.test(f.name)) fixed.add(f.name.replace(/\.(vue|md)$/, ''))
-  if (f.isDirectory() && f.name !== 'components' && fs.existsSync(path.join(pagesDir, f.name, 'index.vue'))) fixed.add(f.name)
+  if (f.isFile() && /\.(vue|md)$/.test(f.name)) fixed.add('/' + f.name.replace(/\.(vue|md)$/, ''))
+  if (f.isDirectory() && f.name !== 'components' && fs.existsSync(path.join(pagesDir, f.name, 'index.vue'))) fixed.add('/' + f.name)
 }
-fixed.delete('home')
-fixed.delete('index')
+fixed.delete('/home')
+fixed.delete('/index')
+const titleOf = (p) => Object.entries(titles).find(([k]) => k.replace(/\/$/, '').toLowerCase() === p.toLowerCase())?.[1]
 for (const p of fixed) {
-  const label = cap(p.replace(/[-_]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2'))
-  const isKeys = p === 'keys'
-  const title = isKeys ? `Identification keys - ${NAME}` : `${label} - ${NAME}`
+  const label = titleOf(p) || cap(p.split('/').pop().replace(/[-_]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2'))
+  const isKeys = p === '/keys'
+  const title = `${label} - ${NAME}`
   const description = isKeys ? seo.keys_description || `Identification keys in ${NAME}: interactive dichotomous keys to genera and species.` : `${label} — ${NAME}`
-  write(`/${p}/`, page({ urlPath: `/${p}/`, title, description }))
+  const html = page({ urlPath: `${p}/`, title, description })
+  if (p === '/impact') {
+    // internal page: reachable, but not in the sitemap
+    fs.mkdirSync(path.join(dist, p), { recursive: true })
+    fs.writeFileSync(path.join(dist, p, 'index.html'), html)
+  } else write(`${p}/`, html)
 }
 
 // Any other address opens the app

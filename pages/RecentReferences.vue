@@ -17,7 +17,7 @@
         <div class="flex items-end justify-between gap-3">
           <h2 class="text-lg font-semibold text-base-content">Latest taxa</h2>
           <RouterLink
-            to="/RecentTaxa"
+            to="/recenttaxa"
             class="text-sm font-semibold text-primary-color dark:text-secondary-color hover:underline"
           >
             See all

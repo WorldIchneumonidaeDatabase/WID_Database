@@ -15,7 +15,7 @@
     - label: Taxa & Keys
       submenu:
         - label: Taxa Addition
-          link: /RecentTaxa
+          link: /recenttaxa
         - label: Keys
           link: /keys
         - label: Country checklists

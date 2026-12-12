@@ -157,7 +157,7 @@ const COLUMNS = [
       { label: 'Identification keys', to: '/keys' },
       { label: 'Bibliography', to: '/resources/tw/filter/bibliography' },
       { label: 'Specimen data', to: '/resources/tw/filter/dwc_otus' },
-      { label: "What's new", to: '/RecentTaxa' }
+      { label: "What's new", to: '/recenttaxa' }
     ]
   },
   {

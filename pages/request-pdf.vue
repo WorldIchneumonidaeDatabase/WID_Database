@@ -35,7 +35,7 @@ const isLoading = ref(false)
 const steps = [
   {
     title: 'Find the reference',
-    text: 'In the <a href="#/resources/tw/filter/bibliography" class="underline">bibliography</a> or on a taxon page, click <b>Request PDF</b> next to it. For anything else, use this form: paste the DOI and the details fill in by themselves, or type them.'
+    text: 'In the <a href="/resources/tw/filter/bibliography" class="underline">bibliography</a> or on a taxon page, click <b>Request PDF</b> next to it. For anything else, use this form: paste the DOI and the details fill in by themselves, or type them.'
   },
   { title: 'Send the request', text: 'Add your name and e-mail. A quick automatic check keeps out spam.' },
   { title: 'Get the PDF by e-mail', text: 'A WID editor e-mails you the PDF if we have it, or tells you if we don’t. This is done by hand, usually within a few days.' }

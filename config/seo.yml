@@ -1,2 +1,26 @@
 # Used by scripts/seo-pages.mjs (pages for search engines, see SEARCH_ENGINES.md)
 keys_description: 'Identification keys to Darwin wasps (Hymenoptera, Ichneumonidae): interactive dichotomous keys to subfamilies, genera and species in the World Ichneumonidae Database.'
+
+# Browser-tab title of each fixed page (shown as "<title> - World Ichneumonidae Database (WID)").
+# Used by the site itself (src/App.vue) and by scripts/seo-pages.mjs, which also makes a
+# search-engine page for every address listed here.
+page_titles:
+  /about: About
+  /cite: How to cite
+  /help: How to help
+  /subfamilies: Subfamilies
+  /keys: Identification keys
+  /news: News
+  /recenttaxa: Recently added taxa
+  /RecentReferences: Recently added references
+  /request-pdf: Request a PDF
+  /submit-publication: Submit a missing publication
+  /report-error: Report an error
+  /checklist: Country checklists
+  /quality: Data quality
+  /releases: WID releases
+  /taxonomy: Classification
+  /impact: Impact
+  /announcements: Announcements
+  /resources/tw/filter/bibliography: Bibliography
+  /resources/tw/filter/dwc_otus: Specimen and occurrence data

@@ -81,7 +81,7 @@ const cards = [
     cta: 'Search records'
   },
   {
-    to: '/RecentTaxa',
+    to: '/recenttaxa',
     icon: 'sparkles',
     title: 'Recently added taxa',
     text: 'The latest names described or added to WID, so you can keep up with new taxonomy.',

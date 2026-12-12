@@ -24,8 +24,18 @@ const currentLayout = computed(() => {
   return layouts[route.meta?.layout || DEFAULT_LAYOUT] || ApplicationLayout
 })
 
+// Each fixed page gets its own tab title (config/seo.yml → page_titles); taxon and
+// key pages set theirs themselves, which takes precedence over this one.
+const PAGE_TITLES = Object.fromEntries(
+  Object.entries(__APP_ENV__.page_titles || {}).map(([k, v]) => [k.toLowerCase().replace(/\/$/, ''), v])
+)
+const pageTitle = computed(() => {
+  const label = PAGE_TITLES[route.path.toLowerCase().replace(/\/$/, '')]
+  return label ? `${label} - ${__APP_ENV__.project_name}` : __APP_ENV__.project_name
+})
+
 useHead({
-  title: __APP_ENV__.project_name,
+  title: pageTitle,
   meta: __APP_ENV__.metadata
 })
 </script>
