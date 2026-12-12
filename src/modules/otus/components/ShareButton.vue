@@ -32,12 +32,15 @@ const props = defineProps({
   title: { type: String, default: '' }
 })
 
-// Share the taxon page's own address: its search-engine copy (scripts/seo-pages.mjs) gives
-// chat apps and social media the taxon's name and a short description for the preview
+// The maps Worker serves a share page with a preview card (name, rank, WID image) that
+// forwards to the taxon page (config/maps.yml); without it, share the taxon page itself
+const WORKER = String(__APP_ENV__.maps?.endpoint || '').replace(/\/$/, '')
 const copied = ref(false)
 
 async function share() {
-  const url = `${location.origin}/otus/${props.otuId}/overview/`
+  const url = WORKER
+    ? `${WORKER}/share/${props.otuId}`
+    : `${location.origin}/otus/${props.otuId}/overview/`
 
   // Phones and tablets: the system share sheet
   if (navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
