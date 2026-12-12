@@ -16,12 +16,14 @@ WID is a single-page app: the browser loads one page and fills it with data from
 
 - one small page per taxon (`/otus/<id>/overview/`), with the taxon's name, author, rank and parent in the page title and description;
 - one page per identification key (`/key/<id>/`), with the key's title, number of couplets and taxa, and the paper it comes from;
-- pages for the fixed sections (About, Cite, Keys, News, ...);
+- pages for the fixed sections (every file in `pages/`, plus Keys and News);
 - `404.html`, so any other address still opens the site;
 - `sitemap.xml`, the list of all these addresses;
 - `robots.txt`, which points search engines to the sitemap.
 
 Each of these pages loads the normal WID site, so visitors see no difference. Only `dist/` (the published site) changes; nothing is added to the repository.
+
+Optional settings (for example the description of the Keys page) are in `config/seo.yml`. The same script is used by the Syrphidae of Italy site.
 
 The script reads TaxonWorks with the public project token in `config/api.yml` and takes a few seconds. To run it by hand after a build:
 
