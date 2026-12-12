@@ -31,6 +31,45 @@
       :show-more="false"
       class="!bg-transparent !border-0"
     />
+
+    <section class="container mx-auto px-4 pb-16">
+      <h2 class="text-2xl font-bold tracking-tight">WID logos</h2>
+      <p class="mt-2 max-w-2xl text-base-content/70">
+        Free to use in talks, posters and papers that cite or present WID. The icon version is the
+        official logo; the photo version is for title slides and posters.
+      </p>
+      <div class="mt-6 grid gap-6 sm:grid-cols-2">
+        <figure
+          v-for="logo in logos"
+          :key="logo.file"
+          class="rounded-2xl p-6 bg-base-foreground ring-1 ring-base-border flex flex-col"
+        >
+          <img
+            :src="img(logo.file + '-white.png')"
+            :alt="logo.alt"
+            class="mx-auto h-56 w-auto object-contain"
+            loading="lazy"
+          />
+          <figcaption class="mt-4 text-sm">
+            <span class="font-semibold">{{ logo.label }}</span>
+            <span class="block mt-2 flex flex-wrap gap-3">
+              <a
+                :href="img(logo.file + '.png')"
+                download
+                class="underline underline-offset-2"
+                >PNG, transparent</a
+              >
+              <a
+                :href="img(logo.file + '-white.png')"
+                download
+                class="underline underline-offset-2"
+                >PNG, white background</a
+              >
+            </span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -38,4 +77,11 @@
 import PageHeader from './components/Home/PageHeader.vue'
 import HomeIcon from './components/Home/HomeIcon.vue'
 import HomeCite from './components/Home/HomeCite.vue'
+
+const { base_url = '/' } = __APP_ENV__
+const img = (file) => (base_url + '/images/' + file).replace('//', '/')
+const logos = [
+  { file: 'wid-logo', label: 'Icon logo (official)', alt: 'WID logo: white wasp on a blue square, with WID and World Ichneumonidae Database below' },
+  { file: 'wid-logo-photo', label: 'Photo logo (title slides, posters)', alt: 'WID logo: photograph of a blue ichneumonid wasp, with WID and World Ichneumonidae Database below' }
+]
 </script>
