@@ -6,6 +6,10 @@ on:
       - main
       - setup
   workflow_dispatch:
+  # Rebuild every Monday (07:00 UTC, ~1-2 am in Missouri) so new taxa and keys
+  # from TaxonWorks reach the search-engine pages and sitemap without a push
+  schedule:
+    - cron: '0 7 * * 1'
 
 jobs:
   build:
