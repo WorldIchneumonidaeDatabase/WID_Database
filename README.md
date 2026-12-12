@@ -1,5 +1,9 @@
 # World Ichneumonidae Database (WID)
 
+<p align="center">
+  <img src="public/images/wid-logo-white.png" alt="WID logo" width="260" />
+</p>
+
 The website of the **World Ichneumonidae Database** — taxonomy, literature, specimens, distributions, images and identification keys for the world's Ichneumonidae (Hymenoptera).
 
 - **Website:** <https://worldichneumonidae.com>
@@ -138,3 +142,13 @@ Except where otherwise noted, site content is licensed under [CC BY 4.0](https:/
 ## Acknowledgements
 
 WID is built on TaxonWorks and TaxonPages, developed by the Species File Group. The GBIF panels started from [Morten Høfft's TaxonPages panels](https://github.com/MortenHofft/taxonpages); the panel READMEs give the details of each one.
+
+## Logos
+
+Two logos are in `public/images` (each also with a white background, `-white.png`):
+
+- `wid-logo.png`: the official logo (blue icon). Use it for GBIF, Catalogue of Life, the GitHub organization picture, slide footers and anything small.
+- `wid-logo-photo.png`: the photo logo. Use it for title slides, posters and reports.
+
+The site icon (browser tab and Google results) is `public/favicon.ico` and `public/favicon-48.png`, with larger versions `public/icon-192.png` and `public/icon-512.png`. Both logos can also be downloaded from the Cite page of the website.
+
