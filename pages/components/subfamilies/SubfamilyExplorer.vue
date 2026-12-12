@@ -104,7 +104,7 @@
     >
       <span>Subfamily</span>
       <span class="text-right">Genera</span>
-      <span>Valid species <span class="normal-case font-normal">(in WID / world)</span></span>
+      <span>Curated species <span class="normal-case font-normal">(in WID / world)</span></span>
       <span class="text-right">All names</span>
       <span class="text-right">Specimens</span>
       <span class="text-right">Images</span>
@@ -153,6 +153,12 @@
                   v-if="row.world && !row.exceedsWorld"
                   class="text-base-content/45"
                   > / {{ row.worldApprox ? '~' : '' }}{{ fmt(row.world) }}</span
+                >
+                <span
+                  v-if="row.speciesNameOnly"
+                  class="block text-[11px] text-base-content/50"
+                  title="Valid names in WID that are not yet curated (no taxon page yet)"
+                  >+{{ fmt(row.speciesNameOnly) }} names only</span
                 >
               </span>
               <span
@@ -390,6 +396,7 @@ const merged = computed(() => {
       author: live.author || '',
       genera: live.genera ?? null,
       species: live.species ?? null,
+      speciesNameOnly: live.speciesNameOnly ?? null,
       names: live.names ?? null,
       specimens: live.specimens ?? null,
       images: live.images ?? null,
@@ -412,9 +419,10 @@ const otherSources = computed(() => {
 
 const coverageTitle = (row) => {
   if (!row.world) return 'No world total available'
-  if (row.exceedsWorld) return `WID has ${fmt(row.species)} valid species`
+  if (row.exceedsWorld) return `WID has ${fmt(row.species)} curated valid species`
   if (row.species === null) return ''
-  return `WID has ${fmt(row.species)} of ${row.worldApprox ? 'about ' : ''}${fmt(row.world)} described species (${row.coverage}%)${row.worldNote ? ' — ' + row.worldNote : ''}${row.worldSource ? ' — total: ' + row.worldSource : ''}`
+  const extra = row.speciesNameOnly ? ` (+${fmt(row.speciesNameOnly)} names not yet curated)` : ''
+  return `WID has ${fmt(row.species)} curated${extra} of ${row.worldApprox ? 'about ' : ''}${fmt(row.world)} described species (${row.coverage}%)${row.worldNote ? ' — ' + row.worldNote : ''}${row.worldSource ? ' — total: ' + row.worldSource : ''}`
 }
 
 /* Filters & sorting */
@@ -491,7 +499,12 @@ const summary = computed(() => {
   return [
     { label: 'Subfamilies', value: merged.value.length, note: 'Recognised in WID' },
     coverageCard('Valid genera', 'genera', 'worldGenera', 'genera'),
-    coverageCard('Valid species', 'species', 'world', 'species'),
+    (() => {
+      const card = coverageCard('Curated species', 'species', 'world', 'species')
+      const nameOnly = sum('speciesNameOnly')
+      if (nameOnly) card.note += ` · +${fmt(nameOnly)} names not yet curated`
+      return card
+    })(),
     {
       label: 'Overall curation',
       value: `${overallProgress.value}%`,

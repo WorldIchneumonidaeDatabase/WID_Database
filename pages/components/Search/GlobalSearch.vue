@@ -156,7 +156,8 @@ const BADGE = {
   taxa: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300',
   refs: 'bg-primary-color/10 text-primary-color dark:bg-secondary-color/15 dark:text-secondary-color',
   people: 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300',
-  col: 'bg-base-muted text-base-content/70'
+  col: 'bg-base-muted text-base-content/70',
+  nameonly: 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300'
 }
 
 // When WID has no taxon for a search, look the name up in the Catalogue of Life
@@ -177,6 +178,7 @@ const taxa = ref([])
 const refs = ref([])
 const people = ref([])
 const col = ref([])
+const nameOnly = ref([])
 const loading = ref({ taxa: false, refs: false, people: false, col: false })
 
 let timer = null
@@ -191,6 +193,32 @@ function clearResults() {
   refs.value = []
   people.value = []
   col.value = []
+  nameOnly.value = []
+}
+
+// Names in WID without an OTU (imported, not yet curated): found through the
+// taxon name autocomplete, kept only if TaxonWorks confirms they have no OTU
+async function searchNameOnly(q, id) {
+  try {
+    const { data } = await makeAPIRequest.get('/taxon_names/autocomplete', { params: { term: q } })
+    if (id !== requestId) return
+    const ids = (data || []).slice(0, 15).map((t) => t.id)
+    if (!ids.length) return
+    const { data: names } = await makeAPIRequest.get('/taxon_names.json', {
+      params: { taxon_name_id: ids, otus: false, per: 15 }
+    })
+    if (id !== requestId) return
+    nameOnly.value = (names || []).slice(0, 4).map((n) => ({
+      key: `n${n.id}`,
+      type: 'nameonly',
+      html: `${n.cached_html || escapeHtml(n.cached)}${n.cached_author_year ? ' ' + escapeHtml(n.cached_author_year) : ''}`,
+      status: 'nameonly',
+      sub: 'In WID, not yet checked by a curator · opens the genus',
+      parentId: n.parent_id
+    }))
+  } catch {
+    /* ignore */
+  }
 }
 
 // Ichneumonidae names in the Catalogue of Life that start with what was typed
@@ -259,8 +287,10 @@ async function search(q, id) {
           })
         })
         .catch(() => {})
+        .then(() => (q.length >= MIN_COL ? searchNameOnly(q, id) : null))
         .then(() => {
-          if (id === requestId && !taxa.value.length && q.length >= MIN_COL) return searchCol(q, id)
+          if (id === requestId && !taxa.value.length && !nameOnly.value.length && q.length >= MIN_COL)
+            return searchCol(q, id)
         })
         .finally(() => id === requestId && (loading.value.taxa = false))
     )
@@ -345,6 +375,7 @@ const sections = computed(() => {
   const withIndex = (list) => list.map((item) => ({ ...item, index: i++ }))
   return [
     { key: 'taxa', title: 'Taxa', badge: 'T', items: withIndex(taxa.value), loading: loading.value.taxa },
+    { key: 'nameonly', title: 'Names not yet curated', badge: 'N', items: withIndex(nameOnly.value), loading: false },
     { key: 'col', title: 'Not yet in WID', badge: 'C', items: withIndex(col.value), loading: false },
     { key: 'refs', title: 'References', badge: 'R', items: withIndex(refs.value), loading: loading.value.refs },
     { key: 'people', title: 'People', badge: 'P', items: withIndex(people.value), loading: loading.value.people }
@@ -364,11 +395,12 @@ function close() {
 
 // Not-valid names open their own page (which links to the valid name);
 // old combinations open the species page, which says what was searched for
-const STATUS_TEXT = { invalid: 'Invalid', combination: 'Combination', col: 'Not checked by WID' }
+const STATUS_TEXT = { invalid: 'Invalid', combination: 'Combination', col: 'Not checked by WID', nameonly: 'Name only' }
 const STATUS_CLASS = {
   invalid: 'bg-red-500/10 text-red-700 dark:text-red-300',
   combination: 'bg-base-muted text-base-content/70',
-  col: 'bg-amber-500/10 text-amber-800 dark:text-amber-300'
+  col: 'bg-amber-500/10 text-amber-800 dark:text-amber-300',
+  nameonly: 'bg-amber-500/10 text-amber-800 dark:text-amber-300'
 }
 
 function choose(item) {
@@ -385,6 +417,14 @@ function choose(item) {
     router.push({ path: '/resources/tw/filter/bibliography', query: { author: item.lastName } })
   } else if (item.type === 'col') {
     window.open(item.url, '_blank', 'noopener')
+  } else if (item.type === 'nameonly') {
+    // No page of its own: open the page of the genus (or species) it belongs to
+    makeAPIRequest
+      .get('/otus.json', { params: { taxon_name_id: [item.parentId], per: 1 } })
+      .then(({ data }) => {
+        if (data?.[0]?.id) router.push({ name: 'otus-id-overview', params: { id: data[0].id } })
+      })
+      .catch(() => {})
   }
   term.value = ''
   close()

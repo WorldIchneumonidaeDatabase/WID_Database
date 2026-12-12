@@ -41,6 +41,13 @@
             >
               {{ item.note }}
             </div>
+            <div
+              v-if="item.note2"
+              class="mt-0.5 text-xs text-base-content/50"
+              :title="item.note2Title"
+            >
+              {{ item.note2 }}
+            </div>
           </div>
         </div>
       </div>
@@ -58,6 +65,7 @@ import HomeIcon from './HomeIcon.vue'
 const counts = ref({
   validSpecies: null,
   validExtantSpecies: null,
+  nameOnlySpecies: null,
   taxonNames: null,
   projectSources: null,
   citations: null,
@@ -83,7 +91,11 @@ const stats = computed(() => [
     note:
       counts.value.validExtantSpecies === null
         ? ''
-        : `${counts.value.validExtantSpecies.toLocaleString('en-US')} extant`
+        : `${counts.value.validExtantSpecies.toLocaleString('en-US')} extant`,
+    note2: counts.value.nameOnlySpecies
+      ? `+${counts.value.nameOnlySpecies.toLocaleString('en-US')} names not yet curated`
+      : '',
+    note2Title: 'Valid names in WID that do not have a taxon page yet'
   },
   { key: 'taxonNames', icon: 'tag', label: 'Scientific names', count: counts.value.taxonNames },
   { key: 'projectSources', icon: 'book', label: 'References', count: counts.value.projectSources },
@@ -107,6 +119,7 @@ async function loadSpeciesCount() {
         page: 1,
         per: 1,
         validity: true,
+        otus: true,
         rank: ['NomenclaturalRank::Iczn::SpeciesGroup::Species']
       }
     })
@@ -121,12 +134,26 @@ async function loadSpeciesCount() {
         validity: true,
         descendants: true,
         nomenclature_group: ['Species'],
+        otus: true,
         taxon_name_classification: ['TaxonNameClassification::Iczn::Fossil'],
         rank: ['NomenclaturalRank::Iczn::SpeciesGroup::Species']
       }
     })
     const fossil = Number(fossilHeaders['pagination-total'])
     if (Number.isFinite(fossil)) counts.value.validExtantSpecies = valid - fossil
+
+    // Valid names without an OTU: imported from checklists, not yet curated
+    const { headers: nameOnlyHeaders } = await makeAPIRequest('/taxon_names.json', {
+      params: {
+        page: 1,
+        per: 1,
+        validity: true,
+        otus: false,
+        rank: ['NomenclaturalRank::Iczn::SpeciesGroup::Species']
+      }
+    })
+    const nameOnly = Number(nameOnlyHeaders['pagination-total'])
+    if (Number.isFinite(nameOnly)) counts.value.nameOnlySpecies = nameOnly
   } catch {
     // leave placeholders
   }

@@ -10,7 +10,7 @@ const RANK = {
   species: 'NomenclaturalRank::Iczn::SpeciesGroup::Species'
 }
 
-const CACHE_KEY = 'wid-subfamily-stats-v1'
+const CACHE_KEY = 'wid-subfamily-stats-v2'
 const CACHE_TTL = 1000 * 60 * 60 * 6 // 6 hours
 
 function readCache() {
@@ -60,7 +60,8 @@ async function pool(jobs, size = 6) {
 
 /**
  * Live per-subfamily numbers from TaxonWorks.
- * stats.value = { [subfamilyName]: { taxonNameId, otuId, author, genera, species, names, specimens, images } }
+ * stats.value = { [subfamilyName]: { taxonNameId, otuId, author, genera, species, speciesNameOnly, names, specimens, images } }
+ * species = valid species with an OTU (curated); speciesNameOnly = valid species without one
  */
 export function useSubfamilyStats() {
   const stats = ref({})
@@ -96,6 +97,7 @@ export function useSubfamilyStats() {
           otuId: null,
           genera: null,
           species: null,
+          speciesNameOnly: null,
           names: null,
           specimens: null,
           images: null
@@ -120,7 +122,10 @@ export function useSubfamilyStats() {
           stats.value[s.name][key] = value
         }
         jobs.push(() => count('/taxon_names.json', { ...scope, validity: true, rank: [RANK.genus] }).then(set('genera')))
-        jobs.push(() => count('/taxon_names.json', { ...scope, validity: true, rank: [RANK.species] }).then(set('species')))
+        // Curated species have an OTU (a taxon page); names imported from checklists
+        // (e.g. Taxapad via ChecklistBank) have none until someone curates them
+        jobs.push(() => count('/taxon_names.json', { ...scope, validity: true, otus: true, rank: [RANK.species] }).then(set('species')))
+        jobs.push(() => count('/taxon_names.json', { ...scope, validity: true, otus: false, rank: [RANK.species] }).then(set('speciesNameOnly')))
         jobs.push(() => count('/taxon_names.json', scope).then(set('names')))
         jobs.push(() => count('/collection_objects.json', scope).then(set('specimens')))
         jobs.push(() => count('/images.json', scope).then(set('images')))
