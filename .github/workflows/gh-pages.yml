@@ -11,6 +11,11 @@ on:
   schedule:
     - cron: '0 7 * * *'
 
+# Only the newest run deploys: an older one still waiting is cancelled
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -54,6 +59,10 @@ jobs:
 
       - name: Subfamilies page counts (one file instead of ~170 live requests)
         run: node scripts/subfamily-stats.mjs
+        continue-on-error: true
+
+      - name: Subfamily profiles ("at a glance" panel on subfamily pages)
+        run: node scripts/subfamily-profiles.mjs
         continue-on-error: true
 
       - name: Upload artifact

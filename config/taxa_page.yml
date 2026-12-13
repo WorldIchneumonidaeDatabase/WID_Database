@@ -1,7 +1,8 @@
 taxa_page:
   overview:
     panels:
-      - - - panel:gallery
+      - - - panel:subfamily-profile
+          - panel:gallery
           - panel:type-specimen
           - panel:nomenclature
           - panel:nomenclature-references
