@@ -44,6 +44,30 @@
       v-html="store.taxon.full_name_tag"
     />
 
+    <!-- Genus- and family-group pages: the type species / type genus, under the name -->
+    <p
+      v-if="typeInfo"
+      class="mt-2 flex flex-wrap items-baseline gap-x-2 text-sm text-white/75"
+    >
+      <span class="text-white/50">{{ typeInfo.label }}:</span>
+      <RouterLink
+        v-if="typeInfo.otuId"
+        :to="{ name: 'otus-id-overview', params: { id: typeInfo.otuId } }"
+        class="font-medium text-white/90 underline underline-offset-2 [&_i]:italic"
+        ><span v-html="typeInfo.original"
+      /></RouterLink>
+      <span
+        v-else
+        class="font-medium text-white/90 [&_i]:italic"
+        v-html="typeInfo.original"
+      />
+      <span
+        v-if="typeInfo.method"
+        class="text-white/50"
+        >{{ typeInfo.method }}</span
+      >
+    </p>
+
     <!-- What kind of invalid or unavailable name this is, and the name it points to
          (e.g. "Junior primary homonym of …", "Nomen nudum: …") -->
     <div
@@ -137,6 +161,7 @@ import { useRoute } from 'vue-router'
 import { useOtuStore } from '../store/store'
 import CommonNames from './CommonNames.vue'
 import { loadNameStatus } from '../helpers/nameStatus.js'
+import { loadTypeSpecies } from '../helpers/typeSpecies.js'
 
 const store = useOtuStore()
 const route = useRoute()
@@ -213,6 +238,24 @@ watch(
     status.value = {
       classification: s.classification,
       relations: s.relations.map((r) => ({ ...r, html: htmlOf.get(r.objectId) || r.objectName, otuId: otuOf.get(r.objectId) || null }))
+    }
+  },
+  { immediate: true }
+)
+
+// Type species (genus group) or type genus (family group), shown under the name
+const typeInfo = ref(null)
+watch(
+  () => store.taxon?.type_taxon_name_relationship,
+  async (rel) => {
+    typeInfo.value = null
+    const id = store.taxon?.id
+    if (!rel?.subject_taxon_name_id || !store.taxon?.is_valid) return
+    try {
+      const data = await loadTypeSpecies(rel)
+      if (store.taxon?.id === id) typeInfo.value = data
+    } catch {
+      typeInfo.value = null
     }
   },
   { immediate: true }

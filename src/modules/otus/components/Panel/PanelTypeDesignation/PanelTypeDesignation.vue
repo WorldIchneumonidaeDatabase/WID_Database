@@ -1,22 +1,74 @@
 <template>
   <VCard>
     <VCardHeader class="flex justify-between">
-      <h2 class="text-md">Type</h2>
+      <h2 class="text-md">{{ heading }}</h2>
       <PanelDropdown panel-key="panel:type" />
     </VCardHeader>
     <VCardContent class="text-sm">
-      <p v-if="typeDesignationLabel" v-html="typeDesignationLabel" />
-      <p v-else class="text-gray-500">Not recorded yet.</p>
+      <template v-if="info">
+        <p class="text-base leading-snug [&_i]:italic">
+          <RouterLink
+            v-if="info.otuId"
+            :to="{ name: 'otus-id-overview', params: { id: info.otuId } }"
+            class="font-semibold text-primary-color hover:underline"
+            :title="`Open the page of the ${heading.toLowerCase()}`"
+            ><span v-html="info.original" /> →</RouterLink
+          >
+          <span
+            v-else
+            class="font-semibold"
+            v-html="info.original"
+          />
+        </p>
+
+        <p
+          v-if="info.method || info.citation"
+          class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"
+        >
+          <span
+            v-if="info.method"
+            class="rounded-full bg-primary-color/10 px-2.5 py-0.5 text-xs font-medium text-primary-color"
+            >{{ info.method }}</span
+          >
+          <span
+            v-if="info.citation"
+            class="text-xs text-gray-500 dark:text-gray-400"
+            title="Where the type was fixed"
+            >{{ info.citation }}</span
+          >
+        </p>
+
+        <p
+          v-if="info.current"
+          class="mt-2 text-gray-600 dark:text-gray-300 [&_i]:italic"
+        >
+          Now: <span v-html="info.current" />
+        </p>
+      </template>
+
+      <p
+        v-else-if="loading"
+        class="text-gray-400"
+      >
+        Loading…
+      </p>
+      <p
+        v-else
+        class="text-gray-500"
+      >
+        {{ heading }} not yet entered in WID.
+      </p>
     </VCardContent>
   </VCard>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useOtuStore } from '@/modules/otus/store/store'
+import { loadTypeSpecies } from '@/modules/otus/helpers/typeSpecies'
 import PanelDropdown from '../PanelDropdown.vue'
 
-const props = defineProps({
+defineProps({
   taxonId: {
     type: [String, Number],
     required: true
@@ -24,24 +76,30 @@ const props = defineProps({
 })
 
 const store = useOtuStore()
+const info = ref(null)
+const loading = ref(false)
 
-const typeDesignation = computed(
-  () => store.taxon?.type_taxon_name_relationship || {}
+// Genus-group pages show "Type species", family-group pages "Type genus"
+const heading = computed(() =>
+  /FamilyGroup/.test(store.taxon?.rank_string || '') ? 'Type genus' : 'Type species'
 )
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-// "Ichneumon Linnaeus, 1758" → "<i>Ichneumon</i> Linnaeus, 1758" (genus and species group in italics)
-function italicName(name) {
-  const m = String(name).match(/^([A-Z][a-z-]+(?: \([A-Z][a-z-]+\))?(?: (?!(?:de|da|di|du|del|der|des|dos|la|le|van|von)\b)[a-z][a-z-]+)*)(.*)$/)
-  return m ? `<i>${esc(m[1])}</i>${esc(m[2])}` : esc(name)
-}
-
-// Shown on the page of the higher taxon: "Type genus: Ichneumon Linnaeus, 1758"
-const typeDesignationLabel = computed(() => {
-  const t = typeDesignation.value
-  const status = String(t.subject_status_tag || '').replace(/ of$/, '').trim()
-  const subject = t.subject_object_tag || (t.subject_name ? italicName(t.subject_name) : '')
-  if (!subject) return ''
-  return status ? `${status.charAt(0).toUpperCase()}${status.slice(1)}: ${subject}` : subject
-})
+watch(
+  () => store.taxon?.type_taxon_name_relationship,
+  async (rel) => {
+    info.value = null
+    if (!rel?.subject_taxon_name_id) return
+    loading.value = true
+    const id = store.taxon?.id
+    try {
+      const data = await loadTypeSpecies(rel)
+      if (store.taxon?.id === id) info.value = data
+    } catch {
+      info.value = null
+    } finally {
+      loading.value = false
+    }
+  },
+  { immediate: true }
+)
 </script>
