@@ -66,6 +66,11 @@
         class="text-white/50"
         >{{ typeInfo.method }}</span
       >
+      <span
+        v-if="typeInfo.current"
+        class="text-white/50 [&_i]:italic"
+        >· now <span v-html="typeInfo.current"
+      /></span>
     </p>
 
     <!-- What kind of invalid or unavailable name this is, and the name it points to

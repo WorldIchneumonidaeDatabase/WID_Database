@@ -5,46 +5,53 @@
       <PanelDropdown panel-key="panel:type" />
     </VCardHeader>
     <VCardContent class="text-sm">
-      <template v-if="info">
-        <p class="text-base leading-snug [&_i]:italic">
+      <dl
+        v-if="info"
+        class="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-2.5"
+      >
+        <dt class="text-gray-500 dark:text-gray-400">Name</dt>
+        <dd class="[&_i]:italic">
           <RouterLink
-            v-if="info.otuId"
-            :to="{ name: 'otus-id-overview', params: { id: info.otuId } }"
+            v-if="info.nameOtuId"
+            :to="{ name: 'otus-id-overview', params: { id: info.nameOtuId } }"
             class="font-semibold text-primary-color hover:underline"
-            :title="`Open the page of the ${heading.toLowerCase()}`"
-            ><span v-html="info.original" /> →</RouterLink
-          >
+            ><span v-html="info.original"
+          /></RouterLink>
           <span
             v-else
             class="font-semibold"
             v-html="info.original"
           />
-        </p>
+        </dd>
 
-        <p
-          v-if="info.method || info.citation"
-          class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1"
-        >
-          <span
-            v-if="info.method"
-            class="rounded-full bg-primary-color/10 px-2.5 py-0.5 text-xs font-medium text-primary-color"
-            >{{ info.method }}</span
-          >
-          <span
-            v-if="info.citation"
-            class="text-xs text-gray-500 dark:text-gray-400"
-            title="Where the type was fixed"
-            >{{ info.citation }}</span
-          >
-        </p>
+        <template v-if="info.method || info.citation">
+          <dt class="text-gray-500 dark:text-gray-400">Fixed by</dt>
+          <dd>
+            <span v-if="info.method">{{ info.method.replace(/^by /, '') }}</span>
+            <span
+              v-if="info.citation"
+              class="block text-xs text-gray-500 dark:text-gray-400"
+              >{{ info.citation }}</span
+            >
+          </dd>
+        </template>
 
-        <p
-          v-if="info.current"
-          class="mt-2 text-gray-600 dark:text-gray-300 [&_i]:italic"
-        >
-          Now: <span v-html="info.current" />
-        </p>
-      </template>
+        <template v-if="info.current">
+          <dt class="text-gray-500 dark:text-gray-400">Valid name</dt>
+          <dd class="[&_i]:italic">
+            <RouterLink
+              v-if="info.validOtuId"
+              :to="{ name: 'otus-id-overview', params: { id: info.validOtuId } }"
+              class="text-primary-color hover:underline"
+              ><span v-html="info.current" /> →</RouterLink
+            >
+            <span
+              v-else
+              v-html="info.current"
+            />
+          </dd>
+        </template>
+      </dl>
 
       <p
         v-else-if="loading"

@@ -42,8 +42,42 @@
         >
       </span>
       </div>
+      <!-- Genus group: the type species, how it was fixed, where, and its valid name today -->
+      <div
+        v-if="typeSpecies"
+        class="nomen-typesp"
+      >
+        <span class="nomen-type-label">{{ typeSpecies.label }}</span>
+        <RouterLink
+          v-if="typeSpecies.otuId"
+          :to="{ name: 'otus-id-overview', params: { id: typeSpecies.otuId } }"
+          class="nomen-typesp-name"
+          ><span v-html="typeSpecies.name"
+        /></RouterLink>
+        <span
+          v-else
+          class="nomen-typesp-name"
+          v-html="typeSpecies.name"
+        />
+        <span
+          v-if="typeSpecies.how"
+          class="nomen-typesp-how"
+          >{{ typeSpecies.how }}</span
+        >
+        <span
+          v-if="typeSpecies.now"
+          class="nomen-typesp-now"
+          >now <RouterLink
+            v-if="typeSpecies.validOtuId"
+            :to="{ name: 'otus-id-overview', params: { id: typeSpecies.validOtuId } }"
+            ><span v-html="typeSpecies.now" /></RouterLink
+          ><span
+            v-else
+            v-html="typeSpecies.now"
+        /></span>
+      </div>
       <p
-        v-if="typeLine"
+        v-else-if="typeLine"
         class="nomen-type"
       >
         <span class="nomen-type-label">{{ typeLine.isSpecies ? 'Type' : 'Type species' }}</span>
@@ -76,7 +110,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { loadTypeSpecies } from '@/modules/otus/helpers/typeSpecies'
 import { stripHTML } from '../../../utils'
 import { useOtuStore } from '@/modules/otus/store/store'
 import { shortTypeLabel } from '../PanelTypeSpecimen/parseTypeLabel'
@@ -109,6 +144,48 @@ const typeLine = computed(() => {
   const short = shortTypeLabel(t) // "Lectotype ♀ · ANSP926 · ANSP"
   const status = short.match(/^[A-Za-z]+/)?.[0] || ''
   return { isSpecies: true, status, html: short.slice(status.length) }
+})
+
+// "Type species by subsequent designation <i>Maraces flavobalteata</i> Cameron, 1902 in Viereck, 1914: 90"
+//   → name, how ("subsequent designation · Viereck, 1914: 90"), plus link and valid name from WID
+const typeInfo = ref(null)
+watch(
+  () => [String(props.citation.type_label || ''), store.taxon?.type_taxon_name_relationship],
+  async ([t, rel]) => {
+    typeInfo.value = null
+    if (!/^type (species|genus)/i.test(t.trim()) || !rel) return
+    try {
+      typeInfo.value = await loadTypeSpecies(rel)
+    } catch {
+      typeInfo.value = null
+    }
+  },
+  { immediate: true }
+)
+const typeSpecies = computed(() => {
+  const t = String(props.citation.type_label || '').trim()
+  const m = t.match(/^(type (?:species|genus))\s*(.*?)\s*(<i>.*)$/i)
+  if (!m) return null
+  let [, label, method, rest] = m
+  let ref = ''
+  const at = rest.lastIndexOf(' in ')
+  if (at > 0) {
+    ref = rest.slice(at + 4).trim().replace(/\.$/, '')
+    rest = rest.slice(0, at)
+  }
+  method = method.replace(/by the Commission/i, 'of the Commission (ICZN)')
+  const info = typeInfo.value
+  const plain = (x) => String(x || '').replace(/<[^>]*>/g, '').replace(/[()]/g, '').replace(/\s+/g, ' ').trim()
+  // only use WID's type species if it is the same name as in this entry
+  const same = info && plain(info.original).split(' ').slice(0, 2).join(' ') === plain(rest).split(' ').slice(0, 2).join(' ')
+  return {
+    label: label.charAt(0).toUpperCase() + label.slice(1).toLowerCase(),
+    name: rest.trim(),
+    how: method ? (ref ? `${method} (${ref})` : method) : ref,
+    otuId: same ? info.nameOtuId || info.otuId : null,
+    now: same ? info.current : '',
+    validOtuId: same ? info.validOtuId : null
+  }
 })
 
 // What this entry is, shown as a small tag on the right
@@ -148,6 +225,34 @@ const hoverText = computed(() =>
   margin: 0.25rem 0 0;
   font-size: 0.78rem;
   color: rgba(var(--color-base-content), 0.7);
+}
+.nomen-typesp {
+  margin-top: 0.45rem;
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid rgb(var(--color-primary));
+  border-radius: 0 6px 6px 0;
+  background: rgba(var(--color-primary), 0.06);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: rgba(var(--color-base-content), 0.75);
+}
+.nomen-typesp-name {
+  font-weight: 600;
+  color: rgb(var(--color-base-content));
+}
+a.nomen-typesp-name:hover,
+.nomen-typesp-now a:hover {
+  color: rgb(var(--color-primary));
+  text-decoration: underline;
+}
+.nomen-typesp-name :deep(i),
+.nomen-typesp-now :deep(i) {
+  font-style: italic;
+}
+.nomen-typesp-how,
+.nomen-typesp-now {
+  display: block;
+  color: rgba(var(--color-base-content), 0.6);
 }
 .nomen-type-label {
   margin-right: 0.35rem;

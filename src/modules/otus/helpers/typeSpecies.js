@@ -92,7 +92,12 @@ export function loadTypeSpecies(rel) {
       method: typeMethod(rel),
       original,
       current: current && !same(current, original) ? current : '',
-      otuId: (await otuOf(validId)) || (validId !== id ? await otuOf(id) : null),
+      // page of the type species as named (may be a synonym page) and of its valid name
+      nameOtuId: await otuOf(id),
+      validOtuId: validId !== id ? await otuOf(validId) : null,
+      get otuId() {
+        return this.validOtuId || this.nameOtuId
+      },
       citation: citation.replace(/:(\S)/, ': $1')
     }
   })()
