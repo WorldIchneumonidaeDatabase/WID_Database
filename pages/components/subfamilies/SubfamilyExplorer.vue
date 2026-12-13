@@ -90,6 +90,13 @@
     </div>
 
     <p
+      v-if="updatedText"
+      class="mt-4 text-xs text-base-content/50"
+    >
+      {{ updatedText }}
+    </p>
+
+    <p
       v-if="error"
       class="mt-4 text-sm text-amber-700 dark:text-amber-300"
     >
@@ -103,10 +110,8 @@
       aria-hidden="true"
     >
       <span>Subfamily</span>
-      <span class="text-right">Genera</span>
-      <span>Curated species <span class="normal-case font-normal">(in WID / world)</span></span>
-      <span class="text-right">All names</span>
-      <span class="text-right">Specimens</span>
+      <span class="text-right">Genera <span class="normal-case font-normal">(WID / world)</span></span>
+      <span>Species <span class="normal-case font-normal">(curated + not yet, vs. world)</span></span>
       <span class="text-right">Images</span>
       <span>Curation</span>
       <span />
@@ -129,7 +134,7 @@
           <!-- Name -->
           <span class="min-w-0 col-span-3 lg:col-span-1">
             <span class="block font-semibold text-base-content truncate">{{ row.name }}</span>
-            <span class="block text-xs text-base-content/50 truncate">{{ row.author || ' ' }}</span>
+            <span class="block text-xs text-base-content/50 truncate">{{ row.notInWid ? 'Not in WID yet' : row.author || ' ' }}</span>
           </span>
 
           <!-- Genera: in WID vs. described in the world -->
@@ -137,48 +142,52 @@
             <span class="lg:hidden block text-[11px] uppercase tracking-wide text-base-content/50">Genera</span>
             <Num :value="row.genera" />
             <span
-              v-if="row.worldGenera && !row.generaExceedsWorld"
+              v-if="row.worldGenera && !row.generaExceedsWorld && row.genera !== null"
               class="text-base-content/45"
               > / {{ row.worldApprox ? '~' : '' }}{{ fmt(row.worldGenera) }}</span
             >
           </span>
 
-          <!-- Species: in WID vs. described in the world -->
-          <span :title="coverageTitle(row)">
+          <!-- Species: curated + not yet, against the described species of the world -->
+          <span
+            class="col-span-2 lg:col-span-1"
+            :title="coverageTitle(row)"
+          >
             <span class="lg:hidden block text-[11px] uppercase tracking-wide text-base-content/50">Species</span>
-            <span class="flex items-center gap-2">
-              <span class="whitespace-nowrap text-sm tabular-nums">
+            <span class="flex items-baseline justify-between gap-2 text-sm tabular-nums">
+              <span class="whitespace-nowrap">
                 <Num :value="row.species" />
                 <span
-                  v-if="row.world && !row.exceedsWorld"
-                  class="text-base-content/45"
-                  > / {{ row.worldApprox ? '~' : '' }}{{ fmt(row.world) }}</span
-                >
-                <span
                   v-if="row.speciesNameOnly"
-                  class="block text-[11px] text-base-content/50"
-                  title="Valid names in WID that are not yet curated (no taxon page yet)"
-                  >+{{ fmt(row.speciesNameOnly) }} names only</span
+                  class="ml-1 text-xs text-amber-700 dark:text-amber-300"
+                  >+{{ fmt(row.speciesNameOnly) }} not yet</span
                 >
               </span>
               <span
                 v-if="row.world"
-                class="hidden lg:block flex-1 h-1.5 rounded-full bg-base-muted/50 overflow-hidden"
+                class="whitespace-nowrap text-xs text-base-content/50"
+                >{{ row.coverage ?? 0 }}% of {{ row.worldApprox ? '~' : '' }}{{ fmt(row.bestTotal) }}</span
               >
-                <span
-                  class="block h-full rounded-full bg-primary-color/70"
-                  :style="{ width: (row.coverage ?? 0) + '%' }"
-                />
-              </span>
+            </span>
+            <span
+              v-if="row.world"
+              class="mt-1.5 flex h-1.5 w-full overflow-hidden rounded-full bg-base-muted/50"
+            >
+              <span
+                class="block h-full bg-primary-color dark:bg-sky-400"
+                :style="{ width: row.barCurated + '%' }"
+              />
+              <span
+                class="block h-full bg-amber-500 dark:bg-amber-400"
+                :style="{ width: row.barNotYet + '%' }"
+              />
             </span>
           </span>
 
           <span class="lg:text-right">
-            <span class="lg:hidden block text-[11px] uppercase tracking-wide text-base-content/50">Names</span>
-            <Num :value="row.names" />
+            <span class="lg:hidden block text-[11px] uppercase tracking-wide text-base-content/50">Images</span>
+            <Num :value="row.images" />
           </span>
-          <span class="hidden lg:block text-right"><Num :value="row.specimens" /></span>
-          <span class="hidden lg:block text-right"><Num :value="row.images" /></span>
 
           <!-- Curation -->
           <span class="col-span-3 lg:col-span-1 flex items-center gap-3">
@@ -220,9 +229,9 @@
           class="border-t border-base-border/30 bg-base-background/60 p-4 lg:p-5"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-base-content/70 lg:hidden">
-              <span>Specimens: <Num :value="row.specimens" /></span>
-              <span>Images: <Num :value="row.images" /></span>
+            <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-base-content/70">
+              <span>All names: <Num :value="row.names" /></span>
+              <span>Specimen records: <Num :value="row.specimens" /></span>
             </div>
             <span
               class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
@@ -326,7 +335,13 @@ const props = defineProps({
   items: { type: Array, required: true }
 })
 
-const { stats, loading, error } = useSubfamilyStats()
+const { stats, loading, error, generated } = useSubfamilyStats()
+const updatedText = computed(() => {
+  if (loading.value) return 'Counting from TaxonWorks…'
+  if (!generated.value) return ''
+  const d = new Date(generated.value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return `Counts updated ${d} · refreshed every night from TaxonWorks`
+})
 
 /* Small presentational helpers */
 const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : '—')
@@ -374,23 +389,30 @@ const merged = computed(() => {
 
   return [...names].map((name) => {
     const curation = curationByName[name] || {}
-    const live = stats.value[name] || {}
+    const notInWid = !loading.value && !stats.value[name] && !error.value
+    const live = stats.value[name] || (notInWid ? { genera: 0, species: 0, speciesNameOnly: 0, names: 0, specimens: 0, images: 0 } : {})
     const progress = itemProgress(curation)
     const world = WORLD_SPECIES[name] || null
     const species = live.species ?? null
+    const notYet = live.speciesNameOnly || 0
+    const total = world?.species ? Math.max(world.species, (species || 0) + notYet) : null
+    const curatedPct = total ? Math.round(((species || 0) / total) * 100) : 0
     return {
+      notInWid,
+      barCurated: curatedPct,
+      barNotYet: total ? Math.min(100 - curatedPct, Math.round((notYet / total) * 100)) : 0,
       world: world?.species ?? null,
       // WID already has as many or more species than the published total:
       // that figure is out of date, so treat WID's own count as the best total.
       exceedsWorld: !!world?.species && species !== null && species > world.species,
       worldGenera: world?.genera ?? null,
       generaExceedsWorld: !!world?.genera && live.genera != null && live.genera > world.genera,
-      bestTotal: world?.species ? Math.max(world.species, species || 0) : null,
+      bestTotal: total,
       worldApprox: !!world?.approx,
       worldNote: world?.note || '',
       worldSource: world?.source || '',
       coverage:
-        world?.species && species !== null ? Math.min(100, Math.round((species / world.species) * 100)) : null,
+        total && species !== null ? Math.min(100, Math.round((species / total) * 100)) : null,
       name,
       curation,
       author: live.author || '',
@@ -422,7 +444,7 @@ const coverageTitle = (row) => {
   if (row.exceedsWorld) return `WID has ${fmt(row.species)} curated valid species`
   if (row.species === null) return ''
   const extra = row.speciesNameOnly ? ` (+${fmt(row.speciesNameOnly)} names not yet curated)` : ''
-  return `WID has ${fmt(row.species)} curated${extra} of ${row.worldApprox ? 'about ' : ''}${fmt(row.world)} described species (${row.coverage}%)${row.worldNote ? ' — ' + row.worldNote : ''}${row.worldSource ? ' — total: ' + row.worldSource : ''}`
+  return `WID has ${fmt(row.species)} curated${extra} of ${row.worldApprox ? 'about ' : ''}${fmt(row.bestTotal)} described species (${row.coverage}%)${row.worldNote ? ' — ' + row.worldNote : ''}${row.worldSource ? ' — total: ' + row.worldSource : ''}`
 }
 
 /* Filters & sorting */
@@ -523,8 +545,8 @@ const summary = computed(() => {
   .lg\:wid-cols,
   .wid-cols {
     grid-template-columns:
-      minmax(10rem, 1.6fr) 6.5rem minmax(8rem, 1.6fr) 5rem 5.5rem 4.5rem
-      minmax(9rem, 1.4fr) 1rem;
+      minmax(10rem, 1.3fr) 9rem minmax(15rem, 2.4fr) 4.5rem
+      minmax(9rem, 1.3fr) 1rem;
   }
 }
 

@@ -10,8 +10,8 @@ const RANK = {
   species: 'NomenclaturalRank::Iczn::SpeciesGroup::Species'
 }
 
-const CACHE_KEY = 'wid-subfamily-stats-v2'
-const CACHE_TTL = 1000 * 60 * 60 * 6 // 6 hours
+const CACHE_KEY = 'wid-subfamily-stats-v3'
+const CACHE_TTL = 1000 * 60 * 30 // 30 minutes (live counting only)
 
 function readCache() {
   try {
@@ -67,8 +67,31 @@ export function useSubfamilyStats() {
   const stats = ref({})
   const loading = ref(true)
   const error = ref(false)
+  // When the counts were made: the nightly file's date, or now for live counts
+  const generated = ref(null)
+
+  // The nightly build writes every count into one file (scripts/subfamily-stats.mjs)
+  async function loadFile() {
+    try {
+      const base = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')
+      const res = await fetch(`${base}data/subfamily-stats.json`, { cache: 'no-cache' })
+      if (!res.ok) return false
+      const data = await res.json()
+      if (!data?.stats || !Object.keys(data.stats).length) return false
+      stats.value = data.stats
+      generated.value = data.generated || null
+      return true
+    } catch {
+      return false
+    }
+  }
 
   async function load() {
+    if (await loadFile()) {
+      loading.value = false
+      return
+    }
+
     const cached = readCache()
     if (cached) {
       stats.value = cached
@@ -132,6 +155,7 @@ export function useSubfamilyStats() {
       })
 
       await pool(jobs)
+      generated.value = new Date().toISOString()
       writeCache(stats.value)
     } catch {
       error.value = true
@@ -142,5 +166,5 @@ export function useSubfamilyStats() {
 
   load()
 
-  return { stats, loading, error }
+  return { stats, loading, error, generated }
 }
