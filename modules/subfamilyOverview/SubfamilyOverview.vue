@@ -261,7 +261,7 @@ const headStats = computed(() => {
       value: c.species === null ? null : fmt(c.species),
       note: [c.notYet ? `+${fmt(c.notYet)} not yet checked` : '', total ? `of ${approx}${fmt(total)} described` : ''].filter(Boolean).join(' · ')
     },
-    { label: 'Curation', value: curation.value ? `${progress.value}%` : '—', note: 'of the WID checklist' }
+    { label: 'Curation checklist', value: curation.value ? `${progress.value}%` : '—', note: 'of the tasks done' }
   ]
 })
 

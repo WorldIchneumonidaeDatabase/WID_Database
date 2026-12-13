@@ -72,6 +72,30 @@
             Clear ✕
           </button>
         </div>
+        <!-- what to do with it: open the country checklist, download these species -->
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <template v-if="selected.type === 'country'">
+            <RouterLink
+              v-if="!isEmbargoed(selected.label)"
+              :to="{ path: '/checklist', query: { country: selected.label } }"
+              class="sfd-btn sfd-btn--main"
+            >
+              Open the {{ selected.label }} checklist (all subfamilies) →
+            </RouterLink>
+            <span
+              v-else
+              class="text-xs text-base-content/60"
+              >The {{ selected.label }} checklist is being prepared for publication.</span
+            >
+          </template>
+          <button
+            type="button"
+            class="sfd-btn"
+            @click="downloadSelected"
+          >
+            Download these {{ fmt(selectedSpecies.length) }} species (CSV)
+          </button>
+        </div>
         <p
           v-if="selected.type === 'realm' && selectedCountries.length"
           class="mt-1 text-xs text-base-content/70"
@@ -335,6 +359,30 @@ function pickCountry(iso) {
   const label = LOOKUP.countryName[iso] || iso
   select(selected.value?.type === 'country' && selected.value.key === iso ? null : { type: 'country', key: iso, label })
 }
+// The species of the selected realm or country as a CSV file
+function downloadSelected() {
+  const sel = selected.value
+  if (!sel) return
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const lines = [['subfamily', sel.type, 'species', 'wid_page'].map(q).join(',')]
+  for (const sp of selectedSpecies.value) {
+    lines.push([props.name, sel.label, sp.sort, `${location.origin}/otus/${sp.id}/overview`].map(q).join(','))
+  }
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `WID_${props.name}_${sel.label.replace(/[^A-Za-z0-9]+/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+// Countries whose checklist is under embargo (config/checklist.yml)
+const TODAY = new Date().toISOString().slice(0, 10)
+const EMBARGO = (__APP_ENV__.checklist?.embargo || []).filter(
+  (e) => e?.country && (!e.until || TODAY < String(e.until).slice(0, 10))
+)
+const isEmbargoed = (name) => EMBARGO.some((e) => e.country.trim().toLowerCase() === String(name).trim().toLowerCase())
+
 const selectedSpecies = computed(() => {
   const sel = selected.value
   if (!sel) return []
@@ -526,6 +574,28 @@ onBeforeUnmount(() => map && map.remove())
 }
 .sfd-on {
   font-weight: 600;
+}
+.sfd-btn {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: rgb(var(--color-base-foreground));
+  box-shadow: inset 0 0 0 1px rgba(var(--color-base-border), 0.8);
+}
+.sfd-btn:hover {
+  box-shadow: inset 0 0 0 1px rgb(var(--color-primary));
+}
+.sfd-btn--main {
+  background: rgb(var(--color-primary));
+  color: #fff !important;
+  box-shadow: none;
+}
+.sfd-btn--main:hover {
+  opacity: 0.9;
+  box-shadow: none;
 }
 .sfd-picked {
   background: rgba(var(--color-primary), 0.06);

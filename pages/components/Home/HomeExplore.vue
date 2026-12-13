@@ -45,19 +45,42 @@
         </span>
       </RouterLink>
     </div>
+
+    <!-- the classification, browsable from the home page -->
+    <div class="mt-8 rounded-2xl bg-base-foreground p-5 sm:p-6 ring-1 ring-base-border/40">
+      <div class="flex flex-wrap items-baseline justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-semibold text-base-content">Browse the classification</h3>
+          <p class="mt-1 text-sm text-base-content/60">
+            Open a subfamily to see its tribes and genera; click a name for its overview or taxon page.
+          </p>
+        </div>
+        <RouterLink
+          to="/classification"
+          class="text-sm font-semibold text-primary-color dark:text-secondary-color hover:underline"
+          >Full classification with species and search →</RouterLink
+        >
+      </div>
+      <div class="mt-4 max-h-[28rem] overflow-y-auto pr-1">
+        <ClientOnly>
+          <ClassificationTree compact />
+        </ClientOnly>
+      </div>
+    </div>
   </section>
 </template>
 
 <script setup>
 import HomeIcon from './HomeIcon.vue'
+import ClassificationTree from '~/modules/classification/ClassificationTree.vue'
 
 const cards = [
   {
     to: '/subfamilies',
     icon: 'table',
     title: 'Subfamilies',
-    text: 'All subfamilies at a glance, with species counts and the current curation status of each group.',
-    cta: 'Open the table'
+    text: 'Compare all subfamilies side by side: genera, species and how complete each one is in WID.',
+    cta: 'Compare subfamilies'
   },
   {
     to: '/keys',

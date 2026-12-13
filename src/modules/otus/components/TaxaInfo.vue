@@ -44,6 +44,15 @@
       v-html="store.taxon.full_name_tag"
     />
 
+    <!-- Valid names below the family: open the classification at this taxon -->
+    <RouterLink
+      v-if="showInTree"
+      :to="{ path: '/classification', query: { focus: store.taxon.id } }"
+      class="mt-3 mr-2 inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold text-white/85 ring-1 ring-white/20 hover:bg-white/10"
+    >
+      Show in the classification
+    </RouterLink>
+
     <!-- Subfamilies of Ichneumonidae: link to their overview page -->
     <RouterLink
       v-if="subfamilyOverview"
@@ -275,6 +284,12 @@ watch(
   },
   { immediate: true }
 )
+
+// Valid names from subfamily down to species can be shown in the classification tree
+const showInTree = computed(() => {
+  const t = store.taxon || {}
+  return t.is_valid && /Iczn::(FamilyGroup::(Subfamily|Tribe|Subtribe)|GenusGroup::(Genus|Subgenus)|SpeciesGroup::Species)$/.test(t.rank_string || '') && t.id !== 762910
+})
 
 // Valid subfamilies of Ichneumonidae have an overview page
 const subfamilyOverview = computed(() => {

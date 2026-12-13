@@ -35,6 +35,13 @@
           class="text-xs text-white/60"
         >{{ visibleCountries.length }} countries with records in WID</span>
       </label>
+      <!-- countries under embargo (config/checklist.yml), named so nobody looks for them in vain -->
+      <p
+        v-if="embargoedNames.length"
+        class="mt-3 max-w-2xl text-sm text-white/70"
+      >
+        The checklists of {{ embargoedNames }} are being prepared for publication, so they are not shown here yet.
+      </p>
     </PageHeader>
 
     <section class="container mx-auto px-4 py-8 box-border">
@@ -280,6 +287,13 @@
             class="scroll-mt-24 text-sm font-bold uppercase tracking-wider text-primary-color dark:text-secondary-color"
           >
             {{ sf.name }}
+            <RouterLink
+              v-if="SUBFAMILIES.has(sf.name)"
+              :to="`/subfamilies/${sf.name}`"
+              class="ml-2 text-xs font-semibold normal-case tracking-normal text-base-content/60 hover:text-primary-color hover:underline"
+            >
+              Subfamily overview →
+            </RouterLink>
           </h2>
           <ul class="mt-3 flex flex-col gap-3">
             <template
@@ -358,6 +372,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { GROUPS } from '~/panels/PanelSubfamilyProfile/phylogeny.js'
 import { makeAPIRequest } from '@/utils/request'
 import PageHeader from './components/Home/PageHeader.vue'
 import ChecklistMap from './components/Checklist/ChecklistMap.vue'
@@ -459,6 +474,13 @@ const embargoUntil = computed(() =>
     ? new Date(untilOf(embargo.value) + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
     : ''
 )
+// "the United States, Italy and Hong Kong"
+const embargoedNames = (() => {
+  const n = EMBARGO.filter((e) => !untilOf(e) || today < untilOf(e)).map((e) => (/^united /i.test(e.country) ? 'the ' : '') + e.country.trim())
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0] || ''
+})()
+// subfamilies that have an overview page (/subfamilies/<Name>)
+const SUBFAMILIES = new Set(Object.values(GROUPS).flatMap((g) => g.members))
 const visibleCountries = computed(() => countries.value.filter((c) => preview || !embargoOf(c.name)))
 
 async function load() {

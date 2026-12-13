@@ -21,11 +21,20 @@
           {{ opt.label }}
         </button>
       </div>
+      <label class="inline-flex items-center gap-2 text-sm text-base-content/70">
+        <input
+          v-model="withUnchecked"
+          type="checkbox"
+          class="accent-[rgb(var(--color-primary))]"
+          @change="setRank(rank)"
+        />
+        Include names not yet checked
+      </label>
       <span
         v-if="total"
         class="text-sm text-base-content/55"
       >
-        {{ total.toLocaleString('en-US') }} valid names in WID
+        {{ total.toLocaleString('en-US') }} {{ withUnchecked ? 'valid names' : 'checked names with a page' }} in WID
       </span>
     </div>
 
@@ -80,6 +89,12 @@
                   v-html="item.cached_html"
                 />
                 <span class="text-base-content/55">{{ "\u00a0" + (item.cached_author_year || "") }}</span>
+                <span
+                  v-if="!item.otuId"
+                  class="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300"
+                  title="Imported from a checklist; not yet checked by WID, no page yet"
+                  >not yet checked</span
+                >
               </span>
               <svg
                 v-if="item.otuId"
@@ -136,6 +151,7 @@ const RANKS = [
 ]
 
 const rank = ref('')
+const withUnchecked = ref(false)
 const list = ref([])
 const total = ref(0)
 const page = ref(0)
@@ -178,6 +194,8 @@ async function load(next) {
         taxon_name_type: 'Protonym',
         recent_target: 'created_at',
         rank: rank.value ? [rank.value] : undefined,
+        // by default only checked names (with a page), not names imported from checklists
+        otus: withUnchecked.value ? undefined : true,
         per: props.per,
         page: next
       }

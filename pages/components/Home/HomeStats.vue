@@ -44,7 +44,7 @@
           >
             <template v-if="hero.split">
               <div class="flex items-baseline justify-between gap-4">
-                <span class="text-sm font-medium text-base-content/70">Curated in WID</span>
+                <span class="text-sm font-medium text-base-content/70">Species with a page in WID</span>
                 <span class="text-2xl font-bold tabular-nums text-primary-color dark:text-sky-300">{{ hero.split.pct }}%</span>
               </div>
               <div class="mt-2 flex h-3.5 w-full overflow-hidden rounded-full bg-amber-500 dark:bg-amber-400">

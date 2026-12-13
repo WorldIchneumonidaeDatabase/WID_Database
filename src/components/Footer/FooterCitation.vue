@@ -24,8 +24,9 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useFooterStore } from '@/store'
-const { project_authors, project_citation, project_url, hash_mode } =
-  __APP_ENV__
+import { projectAuthors } from '@/utils/projectAuthors'
+const { project_citation, project_url, hash_mode } = __APP_ENV__
+const project_authors = projectAuthors()
 
 const store = useFooterStore()
 const currentDate = new Date().toISOString().split('T')[0]

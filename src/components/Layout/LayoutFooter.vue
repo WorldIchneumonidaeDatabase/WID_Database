@@ -153,6 +153,7 @@ const COLUMNS = [
   {
     title: 'Explore',
     links: [
+      { label: 'Classification', to: '/classification' },
       { label: 'Subfamilies', to: '/subfamilies' },
       { label: 'Identification keys', to: '/keys' },
       { label: 'Bibliography', to: '/resources/tw/filter/bibliography' },
@@ -164,6 +165,7 @@ const COLUMNS = [
     title: 'Project',
     links: [
       { label: 'About & team', to: '/about' },
+      { label: 'WID in numbers', to: '/numbers' },
       { label: 'News', to: '/news' },
       { label: 'How to cite', to: '/cite' },
       { label: 'How to help', to: '/help' }

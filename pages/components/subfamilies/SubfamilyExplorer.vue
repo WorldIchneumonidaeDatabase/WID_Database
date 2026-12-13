@@ -528,8 +528,9 @@ const summary = computed(() => {
       return card
     })(),
     {
-      label: 'Overall curation',
+      label: 'Curation checklist',
       value: `${overallProgress.value}%`,
+      note: 'Average of the tasks done per subfamily',
       progress: overallProgress.value
     }
   ]

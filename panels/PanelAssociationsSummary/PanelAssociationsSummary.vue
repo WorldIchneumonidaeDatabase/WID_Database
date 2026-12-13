@@ -100,6 +100,9 @@
         >
           Explore the associations →
         </RouterLink>
+        <p class="asum-note">
+          These are the associations recorded in WID so far, not everything published in the literature.
+        </p>
       </template>
     </VCardContent>
   </VCard>
@@ -160,6 +163,11 @@ const refCount = computed(() => new Set(bio.value.flatMap((r) => r.citations.map
 </script>
 
 <style scoped>
+.asum-note {
+  margin-top: 0.6rem;
+  font-size: 0.72rem;
+  color: rgba(var(--color-base-content), 0.55);
+}
 .asum-count {
   padding: 0 0.5rem;
   border-radius: 999px;

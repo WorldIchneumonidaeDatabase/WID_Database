@@ -5,53 +5,49 @@
     - label: Home
       link: /
 
-    - label: About
-      link: /about
+    - label: Classification
+      link: /classification
 
-
-    # mega: the menu lists every subfamily, grouped as in the family tree
+    # mega: the menu lists every subfamily, with "Compare all" first
     - label: Subfamilies
       link: /subfamilies
       mega: subfamilies
 
-    - label: Taxa & Keys
+    - label: Data & tools
       submenu:
-        - label: Taxa Addition
-          link: /recenttaxa
-        - label: Keys
-          link: /keys
+        - label: Specimen & occurrence data
+          link: /resources/tw/filter/dwc_otus
         - label: Country checklists
           link: /checklist
-          
-    - label: Bibliography
+        - label: Identification keys
+          link: /keys
+        - label: Recently added taxa
+          link: /recenttaxa
+        - label: Data releases
+          link: /releases
+
+    - label: Literature
       submenu:
-        - label: Search Bibliography
+        - label: Search the bibliography
           link: /resources/tw/filter/bibliography
-        - label: Latest Addition
+        - label: Recently added references
           link: /RecentReferences
         - label: Request a PDF
           link: /request-pdf
-
-    - label: Search DwC
-      link: /resources/tw/filter/dwc_otus
-
-    - label: News
-      link: /news
-
-    - label: How to
-      submenu:
-        - label: How to Cite
-          link: /cite
-        - label: Data releases
-          link: /releases
-        - label: How to Help
-          link: /help
-        - label: How to Request a PDF
-          link: /request-pdf
-        - label: Submit a Missing Publication
+        - label: Submit a missing publication
           link: /submit-publication
-        - label: Report an Error
+
+    - label: About
+      submenu:
+        - label: About WID & team
+          link: /about
+        - label: WID in numbers
+          link: /numbers
+        - label: News
+          link: /news
+        - label: How to cite
+          link: /cite
+        - label: How to help
+          link: /help
+        - label: Report an error
           link: /report-error
-
-
-  
