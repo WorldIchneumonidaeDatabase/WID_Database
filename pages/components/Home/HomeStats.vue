@@ -41,12 +41,22 @@
             >
               {{ item.note }}
             </div>
+            <!-- Curated vs. not yet curated, as a two-part bar -->
             <div
-              v-if="item.note2"
-              class="mt-0.5 text-xs text-base-content/50"
-              :title="item.note2Title"
+              v-if="item.split"
+              class="mt-2"
+              :title="item.split.title"
             >
-              {{ item.note2 }}
+              <div class="flex h-1.5 w-full overflow-hidden rounded-full bg-amber-400/30">
+                <span
+                  class="block h-full bg-primary-color dark:bg-secondary-color"
+                  :style="{ width: item.split.pct + '%' }"
+                />
+              </div>
+              <div class="mt-1 flex flex-wrap gap-x-2 text-[11px] leading-4 text-base-content/55">
+                <span><b class="font-semibold text-base-content/75">{{ fmt(item.split.curated) }}</b> curated</span>
+                <span><b class="font-semibold text-amber-700 dark:text-amber-300">{{ fmt(item.split.rest) }}</b> not yet</span>
+              </div>
             </div>
           </div>
         </div>
@@ -62,10 +72,13 @@ import AnimateNumber from '../AnimateNumber.vue'
 import HomeIcon from './HomeIcon.vue'
 
 // Counts come live from TaxonWorks; null shows a loading placeholder.
+// Names are counted for Ichneumonidae only (the project also holds host names).
+const FAMILY_ID = 762910
+const SPECIES = ['NomenclaturalRank::Iczn::SpeciesGroup::Species']
 const counts = ref({
   validSpecies: null,
-  validExtantSpecies: null,
-  nameOnlySpecies: null,
+  curatedSpecies: null,
+  extantSpecies: null,
   taxonNames: null,
   projectSources: null,
   citations: null,
@@ -75,34 +88,40 @@ const counts = ref({
 
 // Keys returned by the /stats endpoint
 const STATS_KEYS = {
-  taxonNames: 'Taxon names',
   projectSources: 'Project sources',
   citations: 'Citations',
   images: 'Images',
   collectionObjects: 'Collection objects'
 }
 
-const stats = computed(() => [
-  {
-    key: 'validSpecies',
-    icon: 'check',
-    label: 'Valid species',
-    count: counts.value.validSpecies,
-    note:
-      counts.value.validExtantSpecies === null
-        ? ''
-        : `${counts.value.validExtantSpecies.toLocaleString('en-US')} extant`,
-    note2: counts.value.nameOnlySpecies
-      ? `+${counts.value.nameOnlySpecies.toLocaleString('en-US')} names not yet curated`
-      : '',
-    note2Title: 'Valid names in WID that do not have a taxon page yet'
-  },
-  { key: 'taxonNames', icon: 'tag', label: 'Scientific names', count: counts.value.taxonNames },
-  { key: 'projectSources', icon: 'book', label: 'References', count: counts.value.projectSources },
-  { key: 'citations', icon: 'quote', label: 'Citations', count: counts.value.citations },
-  { key: 'images', icon: 'photo', label: 'Images', count: counts.value.images },
-  { key: 'collectionObjects', icon: 'pin', label: 'Specimen records', count: counts.value.collectionObjects }
-])
+const fmt = (n) => Number(n || 0).toLocaleString('en-US')
+
+const stats = computed(() => {
+  const { validSpecies: all, curatedSpecies: curated, extantSpecies: extant } = counts.value
+  return [
+    {
+      key: 'validSpecies',
+      icon: 'check',
+      label: 'Valid species',
+      count: all,
+      note: extant === null ? '' : `${fmt(extant)} extant`,
+      split:
+        all && curated !== null
+          ? {
+              curated,
+              rest: all - curated,
+              pct: Math.round((curated / all) * 100),
+              title: `${fmt(curated)} species curated by WID (with a taxon page); ${fmt(all - curated)} names imported but not yet checked`
+            }
+          : null
+    },
+    { key: 'taxonNames', icon: 'tag', label: 'Scientific names', count: counts.value.taxonNames, note: 'incl. synonyms and combinations' },
+    { key: 'projectSources', icon: 'book', label: 'References', count: counts.value.projectSources },
+    { key: 'citations', icon: 'quote', label: 'Citations', count: counts.value.citations },
+    { key: 'images', icon: 'photo', label: 'Images', count: counts.value.images },
+    { key: 'collectionObjects', icon: 'pin', label: 'Specimen records', count: counts.value.collectionObjects }
+  ]
+})
 
 makeAPIRequest('/stats')
   .then(({ data: { data } }) => {
@@ -112,54 +131,33 @@ makeAPIRequest('/stats')
   })
   .catch(() => {})
 
-async function loadSpeciesCount() {
+// Number of taxon names matching the filter, within Ichneumonidae
+async function countNames(extra = {}) {
+  const { headers } = await makeAPIRequest('/taxon_names.json', {
+    params: { page: 1, per: 1, taxon_name_id: [FAMILY_ID], descendants: true, ...extra }
+  })
+  const n = Number(headers['pagination-total'])
+  return Number.isFinite(n) ? n : null
+}
+
+async function loadCounts() {
   try {
-    const { headers } = await makeAPIRequest('/taxon_names.json', {
-      params: {
-        page: 1,
-        per: 1,
-        validity: true,
-        otus: true,
-        rank: ['NomenclaturalRank::Iczn::SpeciesGroup::Species']
-      }
-    })
-    const valid = Number(headers['pagination-total'])
-    if (!Number.isFinite(valid)) return
-    counts.value.validSpecies = valid
-
-    const { headers: fossilHeaders } = await makeAPIRequest('/taxon_names.json', {
-      params: {
-        page: 1,
-        per: 1,
-        validity: true,
-        descendants: true,
-        nomenclature_group: ['Species'],
-        otus: true,
-        taxon_name_classification: ['TaxonNameClassification::Iczn::Fossil'],
-        rank: ['NomenclaturalRank::Iczn::SpeciesGroup::Species']
-      }
-    })
-    const fossil = Number(fossilHeaders['pagination-total'])
-    if (Number.isFinite(fossil)) counts.value.validExtantSpecies = valid - fossil
-
-    // Valid names without an OTU: imported from checklists, not yet curated
-    const { headers: nameOnlyHeaders } = await makeAPIRequest('/taxon_names.json', {
-      params: {
-        page: 1,
-        per: 1,
-        validity: true,
-        otus: false,
-        rank: ['NomenclaturalRank::Iczn::SpeciesGroup::Species']
-      }
-    })
-    const nameOnly = Number(nameOnlyHeaders['pagination-total'])
-    if (Number.isFinite(nameOnly)) counts.value.nameOnlySpecies = nameOnly
+    const [all, curated, fossil, names] = await Promise.all([
+      countNames({ validity: true, rank: SPECIES }),
+      countNames({ validity: true, otus: true, rank: SPECIES }),
+      countNames({ validity: true, rank: SPECIES, taxon_name_classification: ['TaxonNameClassification::Iczn::Fossil'] }),
+      countNames()
+    ])
+    counts.value.validSpecies = all
+    counts.value.curatedSpecies = curated
+    if (all !== null && fossil !== null) counts.value.extantSpecies = all - fossil
+    counts.value.taxonNames = names
   } catch {
     // leave placeholders
   }
 }
 
-loadSpeciesCount()
+loadCounts()
 </script>
 
 <style scoped>
