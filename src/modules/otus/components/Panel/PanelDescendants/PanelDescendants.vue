@@ -207,6 +207,7 @@ watch(
   font-style: italic;
 }
 .ds-nameonly-author {
+  margin-left: 0.3rem;
   opacity: 0.75;
 }
 .ds-badge-nameonly {

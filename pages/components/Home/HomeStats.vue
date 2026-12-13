@@ -47,9 +47,9 @@
               class="mt-2"
               :title="item.split.title"
             >
-              <div class="flex h-1.5 w-full overflow-hidden rounded-full bg-amber-400/30">
+              <div class="flex h-2 w-full overflow-hidden rounded-full bg-amber-500 dark:bg-amber-400">
                 <span
-                  class="block h-full bg-primary-color dark:bg-secondary-color"
+                  class="block h-full rounded-l-full border-r-2 border-base-foreground bg-primary-color dark:bg-secondary-color"
                   :style="{ width: item.split.pct + '%' }"
                 />
               </div>
@@ -101,7 +101,7 @@ const stats = computed(() => {
   return [
     {
       key: 'validSpecies',
-      icon: 'check',
+      icon: 'wasp',
       label: 'Valid species',
       count: all,
       note: extant === null ? '' : `${fmt(extant)} extant`,
@@ -115,11 +115,11 @@ const stats = computed(() => {
             }
           : null
     },
-    { key: 'taxonNames', icon: 'tag', label: 'Scientific names', count: counts.value.taxonNames, note: 'incl. synonyms and combinations' },
-    { key: 'projectSources', icon: 'book', label: 'References', count: counts.value.projectSources },
-    { key: 'citations', icon: 'quote', label: 'Citations', count: counts.value.citations },
-    { key: 'images', icon: 'photo', label: 'Images', count: counts.value.images },
-    { key: 'collectionObjects', icon: 'pin', label: 'Specimen records', count: counts.value.collectionObjects }
+    { key: 'taxonNames', icon: 'label', label: 'Scientific names', count: counts.value.taxonNames, note: 'incl. synonyms and combinations' },
+    { key: 'projectSources', icon: 'books', label: 'References', count: counts.value.projectSources },
+    { key: 'citations', icon: 'quotes', label: 'Citations', count: counts.value.citations },
+    { key: 'images', icon: 'camera', label: 'Images', count: counts.value.images },
+    { key: 'collectionObjects', icon: 'pinned', label: 'Specimen records', count: counts.value.collectionObjects }
   ]
 })
 
