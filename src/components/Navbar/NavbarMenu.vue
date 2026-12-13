@@ -6,8 +6,13 @@
         :key="index"
       >
         <div v-if="item.label">
+          <NavbarSubfamilies
+            v-if="item.mega === 'subfamilies'"
+            :label="item.label"
+            :link="item.link"
+          />
           <RouterLink
-            v-if="item.link"
+            v-else-if="item.link"
             :to="item.link"
             class="hover:text-primary-content text-primary-content"
           >
@@ -26,6 +31,7 @@
 
 <script setup>
 import NavbarSubmenu from './NavbarSubmenu.vue'
+import NavbarSubfamilies from './NavbarSubfamilies.vue'
 
 defineProps({
   menu: {

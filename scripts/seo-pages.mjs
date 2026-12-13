@@ -194,6 +194,27 @@ for (const p of fixed) {
   } else write(`${p}/`, html)
 }
 
+// Subfamily overview pages (/subfamilies/<Name>), for every valid subfamily directly under
+// the family set in config/seo.yml → subfamily_pages.family_taxon_name_id
+let nSub = 0
+const famId = seo.subfamily_pages?.family_taxon_name_id
+if (famId) {
+  for (const n of names) {
+    if (n.parent_id !== famId || n.rank !== 'subfamily' || n.cached_valid_taxon_name_id !== n.id) continue
+    const full = [n.cached, n.cached_author_year].filter(Boolean).join(' ')
+    write(
+      `/subfamilies/${n.cached}/`,
+      page({
+        urlPath: `/subfamilies/${n.cached}/`,
+        title: `${n.cached} – subfamily overview - ${NAME}`,
+        description: `${full}: overview in ${NAME} – place in the family tree, species described over time, distribution, hosts, key works and newest species.`,
+        heading: `${n.cached} (subfamily)`
+      })
+    )
+    nSub++
+  }
+}
+
 // Any other address opens the app
 fs.copyFileSync(path.join(dist, 'index.html'), path.join(dist, '404.html'))
 
@@ -208,5 +229,5 @@ fs.writeFileSync(
 fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 
 console.log(
-  `SEO pages: ${nTaxa} taxa, ${nKeys} keys, ${nExtra} extra, ${fixed.size} fixed; sitemap with ${urls.length} addresses (${((Date.now() - t0) / 1000).toFixed(1)} s)`
+  `SEO pages: ${nTaxa} taxa, ${nKeys} keys, ${nExtra} extra, ${nSub} subfamily overviews, ${fixed.size} fixed; sitemap with ${urls.length} addresses (${((Date.now() - t0) / 1000).toFixed(1)} s)`
 )

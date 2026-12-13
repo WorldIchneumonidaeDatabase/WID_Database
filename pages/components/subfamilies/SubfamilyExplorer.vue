@@ -424,7 +424,7 @@ const merged = computed(() => {
       images: live.images ?? null,
       progress,
       status: statusFromProgress(progress),
-      link: curation.link || '',
+      link: `/subfamilies/${name}`,
       taxonLink: live.otuId ? `/otus/${live.otuId}/overview` : curation.widLink || ''
     }
   })

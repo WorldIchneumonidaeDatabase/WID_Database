@@ -24,3 +24,7 @@ page_titles:
   /announcements: Announcements
   /resources/tw/filter/bibliography: Bibliography
   /resources/tw/filter/dwc_otus: Specimen and occurrence data
+
+# Overview page for each subfamily of this family: /subfamilies/<Name>
+subfamily_pages:
+  family_taxon_name_id: 762910

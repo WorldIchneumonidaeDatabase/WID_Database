@@ -9,8 +9,10 @@
       link: /about
 
 
+    # mega: the menu lists every subfamily, grouped as in the family tree
     - label: Subfamilies
       link: /subfamilies
+      mega: subfamilies
 
     - label: Taxa & Keys
       submenu:

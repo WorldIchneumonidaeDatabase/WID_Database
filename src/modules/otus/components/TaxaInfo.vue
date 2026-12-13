@@ -44,6 +44,15 @@
       v-html="store.taxon.full_name_tag"
     />
 
+    <!-- Subfamilies of Ichneumonidae: link to their overview page -->
+    <RouterLink
+      v-if="subfamilyOverview"
+      :to="subfamilyOverview"
+      class="mt-3 inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-white/20 hover:bg-white/20"
+    >
+      {{ store.taxon.name }} overview: tree, history, map and hosts →
+    </RouterLink>
+
     <!-- Genus- and family-group pages: the type species / type genus, under the name -->
     <p
       v-if="typeInfo"
@@ -167,6 +176,7 @@ import { useOtuStore } from '../store/store'
 import CommonNames from './CommonNames.vue'
 import { loadNameStatus } from '../helpers/nameStatus.js'
 import { loadTypeSpecies } from '../helpers/typeSpecies.js'
+import { groupOf } from '~/panels/PanelSubfamilyProfile/phylogeny.js'
 
 const store = useOtuStore()
 const route = useRoute()
@@ -265,6 +275,12 @@ watch(
   },
   { immediate: true }
 )
+
+// Valid subfamilies of Ichneumonidae have an overview page
+const subfamilyOverview = computed(() => {
+  const t = store.taxon || {}
+  return /Subfamily$/.test(t.rank_string || '') && t.is_valid && groupOf(t.name) ? `/subfamilies/${t.name}` : ''
+})
 
 const commonNames = computed(() => store.taxonomy.commonNames?.length)
 

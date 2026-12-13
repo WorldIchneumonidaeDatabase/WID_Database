@@ -2,9 +2,9 @@
   <!-- Subfamily at a glance: built every night by scripts/subfamily-profiles.mjs -->
   <VCard v-if="profile || phylo">
     <VCardHeader class="flex items-baseline justify-between gap-3">
-      <h2 class="text-md">{{ name }} at a glance</h2>
+      <h2 class="text-md">{{ title || `${name} at a glance` }}</h2>
       <span
-        v-if="profile"
+        v-if="profile?.species != null"
         class="sfp-muted text-xs"
         >{{ fmt(profile.species) }} valid species</span
       >
@@ -132,26 +132,6 @@
         </p>
       </section>
 
-      <!-- 2. Where in the world -->
-      <section v-if="profile.regions?.length">
-        <h3 class="sfp-h">Where they occur</h3>
-        <ul class="sfp-regions">
-          <li
-            v-for="r in regionBars"
-            :key="r.code"
-            :title="`${r.name}: ${fmt(r.count)} species recorded in WID`"
-          >
-            <span class="sfp-rname">{{ r.name }}</span>
-            <span class="sfp-rtrack"><span
-              class="sfp-rbar"
-              :style="{ width: r.pct + '%' }"
-            /></span>
-            <span class="sfp-rnum">{{ fmt(r.count) }}</span>
-          </li>
-        </ul>
-        <p class="sfp-note">Species with distribution records in WID, by continent (TDWG regions).</p>
-      </section>
-
       <!-- 5. Key works -->
       <section v-if="profile.keyWorks?.length">
         <h3 class="sfp-h">Key works</h3>
@@ -224,23 +204,29 @@
         </p>
       </section>
 
-      <p class="sfp-foot">Counts updated {{ dateLabel(profile.generated) }}, every night from WID.</p>
+      <p
+        v-if="loading"
+        class="sfp-foot"
+      >
+        Reading WID…
+      </p>
       </template>
     </VCardContent>
   </VCard>
 </template>
 
 <script setup>
-import { computed, h, ref, watch } from 'vue'
+import { computed, h, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { GROUPS, NOTES, PHYLOGENY_SOURCE, TREE, groupOf } from './phylogeny.js'
+import { useSubfamilyProfile } from './useSubfamilyProfile.js'
 
 const props = defineProps({
   otuId: { type: [Number, String], required: true },
-  taxon: { type: Object, default: undefined }
+  taxon: { type: Object, default: undefined },
+  title: { type: String, default: '' }
 })
 
-const profile = ref(null)
 const isSubfamily = computed(() => /Subfamily$/.test(props.taxon?.rank_string || ''))
 const name = computed(() => props.taxon?.name || profile.value?.name || '')
 
@@ -282,31 +268,13 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US')
 const dateLabel = (iso) =>
   iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 
-// The nightly file of this site, else the published site's (so `npm run dev` shows it too)
-async function load(id) {
-  const base = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')
-  const site = String(__APP_ENV__?.project_url || '').replace(/\/$/, '')
-  const siteUrl = site && (site.startsWith('http') ? site : 'https://' + site)
-  const urls = [`${base}data/subfamilies/${id}.json`]
-  if (siteUrl && siteUrl !== location.origin) urls.push(`${siteUrl}/data/subfamilies/${id}.json`)
-  for (const url of urls) {
-    try {
-      const res = await fetch(url, { cache: 'no-cache' })
-      if (res.ok) return await res.json()
-    } catch {
-      // next
-    }
-  }
-  return null
-}
+const { profile, loading, load } = useSubfamilyProfile()
 
 watch(
   () => props.taxon?.id,
-  async (id) => {
+  (id) => {
     profile.value = null
-    if (!id || !isSubfamily.value) return
-    const data = await load(id)
-    if (props.taxon?.id === id) profile.value = data
+    if (id && isSubfamily.value) load(id)
   },
   { immediate: true }
 )
@@ -336,12 +304,6 @@ const axisTicks = computed(() => {
     .filter((t, i, all) => i === 0 || t.left - all[i - 1].left > 9)
 })
 const peak = computed(() => [...decadeBars.value].sort((a, b) => b.count - a.count)[0])
-
-const regionBars = computed(() => {
-  const list = profile.value?.regions || []
-  const max = Math.max(1, ...list.map((r) => r.count))
-  return list.map((r) => ({ ...r, pct: Math.max(2, Math.round((r.count / max) * 100)) }))
-})
 
 // A species name, linked to its page when it has one
 const SpeciesName = (p) => {
@@ -433,38 +395,6 @@ SpeciesName.props = ['s']
   transform: translateX(-50%);
   white-space: nowrap;
 }
-/* regions */
-.sfp-regions li {
-  display: grid;
-  grid-template-columns: 10.5rem 1fr 3rem;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.12rem 0;
-}
-.sfp-rname {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sfp-rtrack {
-  height: 0.5rem;
-  border-radius: 999px;
-  background: rgba(var(--color-base-muted), 0.5);
-  overflow: hidden;
-}
-.sfp-rbar {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: rgb(var(--color-primary));
-}
-:global(.dark) .sfp-rbar {
-  background: #38bdf8;
-}
-.sfp-rnum {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
 /* lists */
 .sfp-list li {
   padding: 0.12rem 0;
@@ -495,11 +425,6 @@ SpeciesName.props = ['s']
 @media (min-width: 640px) {
   .sfp-two {
     grid-template-columns: 1fr 1fr;
-  }
-}
-@media (max-width: 480px) {
-  .sfp-regions li {
-    grid-template-columns: 7.5rem 1fr 2.5rem;
   }
 }
 </style>
