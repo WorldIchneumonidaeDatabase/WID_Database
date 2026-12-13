@@ -158,6 +158,8 @@ const COLUMNS = [
       { label: 'Identification keys', to: '/keys' },
       { label: 'Bibliography', to: '/resources/tw/filter/bibliography' },
       { label: 'Specimen data', to: '/resources/tw/filter/dwc_otus' },
+      { label: 'Image gallery', to: '/gallery' },
+      { label: 'Browse by host', to: '/hosts' },
       { label: "What's new", to: '/recenttaxa' }
     ]
   },
@@ -166,6 +168,7 @@ const COLUMNS = [
     links: [
       { label: 'About & team', to: '/about' },
       { label: 'WID in numbers', to: '/numbers' },
+      { label: 'How to use WID', to: '/guide' },
       { label: 'News', to: '/news' },
       { label: 'How to cite', to: '/cite' },
       { label: 'How to help', to: '/help' }

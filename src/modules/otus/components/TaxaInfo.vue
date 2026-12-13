@@ -59,7 +59,7 @@
       :to="subfamilyOverview"
       class="mt-3 inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-white/20 hover:bg-white/20"
     >
-      {{ store.taxon.name }} overview: tree, history, map and hosts →
+      {{ store.taxon.name }} overview: {{ /^\/genera\//.test(subfamilyOverview) ? 'species, map and hosts' : 'tree, history, map and hosts' }} →
     </RouterLink>
 
     <!-- Genus- and family-group pages: the type species / type genus, under the name -->
@@ -291,11 +291,30 @@ const showInTree = computed(() => {
   return t.is_valid && /Iczn::(FamilyGroup::(Subfamily|Tribe|Subtribe)|GenusGroup::(Genus|Subgenus)|SpeciesGroup::Species)$/.test(t.rank_string || '') && t.id !== 762910
 })
 
-// Valid subfamilies of Ichneumonidae have an overview page
+// Valid subfamilies and genera of Ichneumonidae have an overview page
 const subfamilyOverview = computed(() => {
   const t = store.taxon || {}
-  return /Subfamily$/.test(t.rank_string || '') && t.is_valid && groupOf(t.name) ? `/subfamilies/${t.name}` : ''
+  if (!t.is_valid) return ''
+  if (/Subfamily$/.test(t.rank_string || '') && groupOf(t.name)) return `/subfamilies/${t.name}`
+  if (/GenusGroup::Genus$/.test(t.rank_string || '') && inFamily.value) return `/genera/${t.name}`
+  return ''
 })
+// is this genus inside Ichneumonidae? (one small query: the family's descendants with this id)
+const inFamily = ref(false)
+watch(
+  () => (/GenusGroup::Genus$/.test(store.taxon?.rank_string || '') && store.taxon?.is_valid ? store.taxon.id : null),
+  async (id) => {
+    inFamily.value = false
+    if (!id) return
+    try {
+      const { data } = await makeAPIRequest.get('/taxon_names.json', {
+        params: { taxon_name_id: [762910], descendants: true, name: store.taxon.name, per: 5 }
+      })
+      if (store.taxon?.id === id) inFamily.value = (data || []).some((t) => t.id === id)
+    } catch {}
+  },
+  { immediate: true }
+)
 
 const commonNames = computed(() => store.taxonomy.commonNames?.length)
 

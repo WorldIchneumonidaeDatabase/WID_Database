@@ -119,10 +119,11 @@ function toggle() {
   emit('toggle', props.node)
 }
 
-// subfamilies open their overview; genera and species their taxon page
+// subfamilies and genera open their overview; species their taxon page
 const link = computed(() => {
   const n = props.node
   if (n.rank === 'subfamily') return `/subfamilies/${n.name}`
+  if (n.rank === 'genus') return `/genera/${n.name}`
   if (n.otuId) return { name: 'otus-id-overview', params: { id: n.otuId } }
   return null
 })

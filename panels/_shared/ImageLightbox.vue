@@ -58,8 +58,8 @@
             v-if="imageDisplay.otuId"
             :to="{ name: 'otus-id', params: { id: imageDisplay.otuId } }"
             class="text-secondary hover:underline"
-          ><em>{{ imageDisplay.name.italic }}</em>{{ imageDisplay.name.plain ? ' ' + imageDisplay.name.plain : '' }}</RouterLink>
-          <span v-else><em>{{ imageDisplay.name.italic }}</em>{{ imageDisplay.name.plain ? ' ' + imageDisplay.name.plain : '' }}</span>
+          ><em>{{ imageDisplay.name?.italic }}</em>{{ imageDisplay.name?.plain ? ' ' + imageDisplay.name.plain : '' }}</RouterLink>
+          <span v-else><em>{{ imageDisplay.name?.italic }}</em>{{ imageDisplay.name?.plain ? ' ' + imageDisplay.name.plain : '' }}</span>
         </div>
         <div
           v-if="imageDisplay.otuFigLabel"

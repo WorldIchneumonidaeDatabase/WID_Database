@@ -200,7 +200,7 @@
         v-if="!loading"
         class="mt-3 text-xs text-base-content/55"
       >
-        Species with distribution records in WID ({{ fmt(speciesWithRecords) }} of the subfamily so far). Realms follow
+        Species with distribution records in WID ({{ fmt(speciesWithRecords) }} of the {{ rankLabel }} so far). Realms follow
         country borders, so large countries that span two realms (e.g. China, Mexico) are counted in one.
         <template v-if="unplaced"> {{ fmt(unplaced) }} {{ unplaced === 1 ? 'record' : 'records' }} could not be placed on the map.</template>
       </p>
@@ -215,7 +215,8 @@ import LOOKUP from './regionLookup.json'
 
 const props = defineProps({
   taxonNameId: { type: [Number, String], required: true },
-  name: { type: String, default: '' }
+  name: { type: String, default: '' },
+  rankLabel: { type: String, default: 'subfamily' }
 })
 
 const VIEWS = [
@@ -364,7 +365,7 @@ function downloadSelected() {
   const sel = selected.value
   if (!sel) return
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
-  const lines = [['subfamily', sel.type, 'species', 'wid_page'].map(q).join(',')]
+  const lines = [[props.rankLabel, sel.type, 'species', 'wid_page'].map(q).join(',')]
   for (const sp of selectedSpecies.value) {
     lines.push([props.name, sel.label, sp.sort, `${location.origin}/otus/${sp.id}/overview`].map(q).join(','))
   }

@@ -19,6 +19,12 @@
           link: /resources/tw/filter/dwc_otus
         - label: Country checklists
           link: /checklist
+        - label: Type depositories
+          link: /depositories
+        - label: Browse by host
+          link: /hosts
+        - label: Image gallery
+          link: /gallery
         - label: Identification keys
           link: /keys
         - label: Recently added taxa
@@ -30,6 +36,8 @@
       submenu:
         - label: Search the bibliography
           link: /resources/tw/filter/bibliography
+        - label: Who described Ichneumonidae
+          link: /authors
         - label: Recently added references
           link: /RecentReferences
         - label: Request a PDF
@@ -41,6 +49,8 @@
       submenu:
         - label: About WID & team
           link: /about
+        - label: How to use WID
+          link: /guide
         - label: WID in numbers
           link: /numbers
         - label: News
