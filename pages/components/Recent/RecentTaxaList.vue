@@ -70,7 +70,7 @@
               :class="item.otuId ? 'hover:bg-base-muted/25 transition-colors group' : ''"
             >
               <span
-                class="flex-shrink-0 w-16 text-center rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide"
+                class="flex-shrink-0 w-24 text-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide"
                 :class="rankClass(item.rank)"
                 >{{ item.rank || 'name' }}</span
               >

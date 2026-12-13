@@ -71,19 +71,51 @@ export function useSubfamilyStats() {
   const generated = ref(null)
 
   // The nightly build writes every count into one file (scripts/subfamily-stats.mjs)
+  // Tried in order: this site's own file, then the published site's (so a local
+  // `npm run dev` also opens instantly), and only then live counting
   async function loadFile() {
-    try {
-      const base = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')
-      const res = await fetch(`${base}data/subfamily-stats.json`, { cache: 'no-cache' })
-      if (!res.ok) return false
-      const data = await res.json()
-      if (!data?.stats || !Object.keys(data.stats).length) return false
-      stats.value = data.stats
-      generated.value = data.generated || null
-      return true
-    } catch {
-      return false
+    const base = (import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')
+    const site = String(__APP_ENV__?.project_url || '').replace(/\/$/, '')
+    const urls = [`${base}data/subfamily-stats.json`]
+    const siteUrl = site && (site.startsWith('http') ? site : 'https://' + site)
+    if (siteUrl && siteUrl !== location.origin) urls.push(`${siteUrl}/data/subfamily-stats.json`)
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: 'no-cache' })
+        if (!res.ok) continue
+        const data = await res.json()
+        if (!data?.stats || !Object.keys(data.stats).length) continue
+        stats.value = data.stats
+        generated.value = data.generated || null
+        fillMissing()
+        return true
+      } catch {
+        // try the next one
+      }
     }
+    return false
+  }
+
+  // Counts the nightly script could not get are fetched live, only those
+  function fillMissing() {
+    const jobs = []
+    for (const [name, s] of Object.entries(stats.value)) {
+      const scope = { taxon_name_id: [s.taxonNameId], descendants: true }
+      const want = {
+        genera: ['/taxon_names.json', { ...scope, validity: true, rank: [RANK.genus] }],
+        species: ['/taxon_names.json', { ...scope, validity: true, otus: true, rank: [RANK.species] }],
+        speciesNameOnly: ['/taxon_names.json', { ...scope, validity: true, otus: false, rank: [RANK.species] }],
+        names: ['/taxon_names.json', scope],
+        specimens: ['/collection_objects.json', scope],
+        images: ['/images.json', scope]
+      }
+      for (const [key, [url, params]] of Object.entries(want)) {
+        if (s[key] === null || s[key] === undefined) {
+          jobs.push(() => count(url, params).then((n) => (stats.value[name][key] = n)))
+        }
+      }
+    }
+    if (jobs.length) pool(jobs)
   }
 
   async function load() {

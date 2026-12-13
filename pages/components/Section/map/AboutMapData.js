@@ -194,5 +194,19 @@ export const collaborators = [
     researchgate: '',
     googlescholar: '',
     image: ''
+  },
+  {
+    first_name: 'Alessandra',
+    last_name: 'Pandolfi',
+    institution: 'University of Missouri',
+    country: 'USA',
+    lat: 38.9404,
+    lng: -92.3277,
+    leader: 'no',
+    administrator: 'no',
+    orcid: '',
+    researchgate: '',
+    googlescholar: '',
+    image: ''
   }
 ]
