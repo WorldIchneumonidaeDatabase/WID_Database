@@ -218,6 +218,10 @@ if (famId) {
 // Any other address opens the app
 fs.copyFileSync(path.join(dist, 'index.html'), path.join(dist, '404.html'))
 
+// The home page itself gets its canonical address too (404.html keeps the plain
+// template: the site sets the right canonical address when it runs)
+fs.writeFileSync(path.join(dist, 'index.html'), setHead(template, /<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${esc(SITE + '/')}" />`))
+
 // Sitemap + robots
 const today = new Date().toISOString().slice(0, 10)
 fs.writeFileSync(

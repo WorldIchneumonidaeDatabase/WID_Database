@@ -34,3 +34,9 @@ page_titles:
 # Overview page for each subfamily of this family: /subfamilies/<Name>
 subfamily_pages:
   family_taxon_name_id: 762910
+
+# Genus overview pages (/genera/<Name>/), one per valid genus of Ichneumonidae
+genus_pages:
+  path: /genera/{name}/
+  root_taxon_name_id: 762910
+  title: '{name} – genus overview'
