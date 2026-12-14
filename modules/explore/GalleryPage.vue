@@ -55,20 +55,37 @@
             />
           </button>
           <figcaption>
-            <span
-              class="gl-cap [&_i]:italic"
-              :title="im.caption"
-              >{{ im.caption || ' ' }}</span
-            >
-            <span class="flex items-center gap-2 text-base-content/55">
-              <span class="truncate">{{ im.license }}</span>
+            <span class="gl-name">
               <RouterLink
                 v-if="im.otuId"
                 :to="{ name: 'otus-id-overview', params: { id: im.otuId } }"
-                class="ml-auto shrink-0 font-semibold text-primary-color dark:text-secondary-color hover:underline"
-                >Taxon page →</RouterLink
+                class="text-primary-color dark:text-secondary-color hover:underline"
+                ><i>{{ im.taxon }}</i></RouterLink
+              >
+              <i v-else-if="im.taxon">{{ im.taxon }}</i>
+              <span
+                v-else-if="im.resolving"
+                class="text-base-content/45"
+                >…</span
+              >
+              <span
+                v-else
+                class="text-base-content/45"
+                >Taxon not linked yet</span
+              >
+              <span
+                v-if="im.taxon && im.author"
+                class="font-normal text-base-content/60"
+                >{{ ' ' + im.author }}</span
               >
             </span>
+            <span
+              v-if="im.caption && im.caption !== im.taxon"
+              class="gl-cap"
+              :title="im.caption"
+              >{{ im.caption }}</span
+            >
+            <span class="truncate text-base-content/55">{{ im.license }}</span>
           </figcaption>
         </figure>
       </div>
@@ -143,15 +160,71 @@ onMounted(async () => {
   } catch {}
 })
 
+// The taxon an image shows. OTU depictions carry it in their label ("Name: …");
+// specimen depictions (CollectionObject / FieldOccurrence) are looked up in their
+// Darwin Core record, which also gives the taxon page.
+const DWC = { CollectionObject: 'collection_objects', FieldOccurrence: 'field_occurrences' }
+const dwcCache = new Map()
+// "Ophion matti Johansson, 2019: (Otu)." → { name: 'Ophion matti', author: 'Johansson, 2019' }
+const AUTHOR = /\s+(\(?[A-Z][^\d()]*,?\s*\d{4}\)?)\.?$/
+const nameFromLabel = (label = '') => {
+  const s = String(label)
+    .replace(/^(CollectionObject|FieldOccurrence)\s+\d+;\s*[^:]*:\s*/, '')
+    .split(/:\s|\.\s|:$/)[0]
+    .replace(/\s*\((CollectionObject|FieldOccurrence|Otu)\)\.?$/, '')
+    .trim()
+  const m = s.match(AUTHOR)
+  return m ? { name: s.slice(0, m.index).trim(), author: m[1] } : { name: s, author: '' }
+}
+
 function shape(im) {
   const deps = im.depictions || []
   const caption = deps.map((d) => d.caption).find(Boolean) || ''
   const otu = deps.find((d) => d.depiction_object_type === 'Otu')
+  const spec = deps.find((d) => DWC[d.depiction_object_type])
   return {
     ...im,
     caption,
     license: im.attribution?.license?.name || im.attribution?.label || '',
-    otuId: otu?.depiction_object_id || null
+    otuId: otu?.depiction_object_id || null,
+    ...(() => {
+      const n = nameFromLabel(otu ? otu.label : spec?.figure_label || '')
+      return { taxon: n.name, author: n.author }
+    })(),
+    spec: spec && !otu ? { type: spec.depiction_object_type, id: spec.depiction_object_id } : null,
+    resolving: !!(spec && !otu)
+  }
+}
+
+// fill in the taxon (and its page) of specimen images, a few requests at a time
+async function resolveTaxa(list, mine) {
+  const todo = list.filter((im) => im.spec)
+  for (let i = 0; i < todo.length; i += 8) {
+    await Promise.all(
+      todo.slice(i, i + 8).map(async (im) => {
+        const key = `${im.spec.type}:${im.spec.id}`
+        if (!dwcCache.has(key)) {
+          dwcCache.set(
+            key,
+            makeAPIRequest
+              .get(`/${DWC[im.spec.type]}/${im.spec.id}/dwc`)
+              .then(({ data }) => ({ name: data.scientificName || '', author: data.scientificNameAuthorship || '', otuId: data.otu_id || null }))
+              .catch(() => ({}))
+          )
+        }
+        const d = await dwcCache.get(key)
+        if (mine !== run) return
+        const live = images.value.find((x) => x.id === im.id)
+        if (!live) return
+        const name = d.name ? d.name.replace(d.author || '§', '').trim() : ''
+        if (name) {
+          live.taxon = name
+          live.author = d.author || live.author
+        }
+        live.otuId = d.otuId || live.otuId
+        live.resolving = false
+      })
+    )
   }
 }
 
@@ -167,6 +240,7 @@ async function fetchPage(p) {
     const list = (data || []).filter((im) => im.medium).map(shape)
     images.value = p === 1 ? list : [...images.value, ...list]
     page.value = p
+    resolveTaxa(list, mine)
   } catch {
     if (p === 1) images.value = []
   }
@@ -213,11 +287,18 @@ watch(subfamilyId, () => {
   flex-direction: column;
   gap: 0.25rem;
 }
+.gl-name {
+  font-size: 0.78rem;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .gl-cap {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 1.9em;
 }
 </style>

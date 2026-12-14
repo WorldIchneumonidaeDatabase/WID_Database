@@ -24,13 +24,26 @@
         Reading the associations from WID…
       </p>
       <p
-        v-else-if="!orders.length"
+        v-else-if="!records.length"
         class="text-base-content/60"
       >
         No associations could be loaded right now.
       </p>
 
       <template v-else>
+        <div class="mb-4 flex flex-wrap items-center gap-3">
+          <input
+            v-model="q"
+            type="search"
+            placeholder="Search a host, family or ichneumonid…"
+            class="w-full max-w-md rounded-md border border-base-border bg-base-foreground px-3 py-2 text-sm"
+          />
+          <span
+            v-if="q.trim()"
+            class="text-sm text-base-content/60"
+            >{{ filtered.length }} of {{ records.length }} records</span
+          >
+        </div>
         <div class="mb-6 flex flex-wrap items-center gap-2">
           <button
             v-for="o in orders"
@@ -55,6 +68,12 @@
           </button>
         </div>
 
+        <p
+          v-if="!shownOrders.length"
+          class="text-base-content/60"
+        >
+          Nothing matches “{{ q }}”.
+        </p>
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
           <VCard
             v-for="o in shownOrders"
@@ -121,6 +140,16 @@ useHead({ title: 'Browse by host - World Ichneumonidae Database (WID)' })
 const loading = ref(true)
 const records = ref([])
 const active = ref('')
+const q = ref('')
+
+// search: host name, its family or order, or the ichneumonid
+const filtered = computed(() => {
+  const t = q.value.trim().toLowerCase()
+  if (!t) return records.value
+  return records.value.filter((r) =>
+    [r.other.text, r.other.family, r.other.order, r.ours.text, r.relationship].some((v) => String(v || '').toLowerCase().includes(t))
+  )
+})
 
 const COLORS = { Lepidoptera: '#d9822b', Coleoptera: '#3c7d4e', Hymenoptera: '#b8463a', Diptera: '#3f6fb5', Plants: '#6b8e23' }
 const colorOf = (o) => COLORS[o] || '#8a8f98'
@@ -137,7 +166,7 @@ onMounted(async () => {
 
 const orders = computed(() => {
   const by = new Map()
-  for (const r of records.value) {
+  for (const r of filtered.value) {
     const o = r.other.order || 'Other / not stated'
     const f = r.other.family || 'Family not stated'
     if (!by.has(o)) by.set(o, new Map())
@@ -159,18 +188,21 @@ const orders = computed(() => {
             .sort((a, b) => a.text.localeCompare(b.text))
         }))
         .sort((a, b) => a.name.localeCompare(b.name))
-      const n = records.value.filter((r) => (r.other.order || 'Other / not stated') === name).length
+      const n = filtered.value.filter((r) => (r.other.order || 'Other / not stated') === name).length
       return { name, families, n }
     })
     .sort((a, b) => b.n - a.n)
 })
-const shownOrders = computed(() => (active.value ? orders.value.filter((o) => o.name === active.value) : orders.value))
+const shownOrders = computed(() => {
+  const list = active.value ? orders.value.filter((o) => o.name === active.value) : orders.value
+  return list.length || !active.value ? list : orders.value // the chosen order has no match: show all matches
+})
 
 function downloadAll() {
   downloadCsv(
     `WID_host_associations_${today()}.csv`,
     ['ichneumonid', 'relationship', 'associate', 'associate_order', 'associate_family', 'references'],
-    records.value.map((r) => [
+    filtered.value.map((r) => [
       r.ours.text,
       r.relationship,
       r.other.text,

@@ -9,6 +9,13 @@
     <section class="container mx-auto px-4 py-8 sm:py-12">
       <nav class="mb-10 flex flex-wrap gap-2">
         <a
+          href="#sitemap"
+          class="gd-chip rounded-full bg-primary-color px-3 py-1 text-sm font-semibold"
+          style="color: #fff !important"
+          @click.prevent="go('sitemap')"
+          >Site map</a
+        >
+        <a
           v-for="s in sections"
           :key="s.id"
           :href="`#${s.id}`"
@@ -51,6 +58,14 @@
         </article>
       </div>
 
+      <div
+        id="sitemap"
+        class="mt-10 scroll-mt-24 rounded-2xl p-6 sm:p-8 ring-1 ring-base-border/40"
+      >
+        <h2 class="mb-6 text-xl font-semibold">Site map</h2>
+        <SiteMap detailed />
+      </div>
+
       <div class="mt-10 rounded-2xl p-6 sm:p-8 ring-1 ring-base-border/40">
         <h2 class="text-lg font-semibold">A note on “checked” and “not yet checked”</h2>
         <p class="mt-2 max-w-3xl leading-relaxed text-base-content/75">
@@ -67,6 +82,7 @@
 <script setup>
 import { useHead } from '@unhead/vue'
 import PageHeader from '~/pages/components/Home/PageHeader.vue'
+import SiteMap from '~/pages/components/Home/SiteMap.vue'
 
 useHead({ title: 'How to use WID - World Ichneumonidae Database (WID)' })
 

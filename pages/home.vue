@@ -5,6 +5,7 @@
     <HomeExplore />
     <HomeAbout />
     <HomeNews />
+    <HomeSiteMap />
   </div>
 </template>
 
@@ -14,5 +15,6 @@ import HomeStats from './components/Home/HomeStats.vue'
 import HomeExplore from './components/Home/HomeExplore.vue'
 import HomeAbout from './components/Home/HomeAbout.vue'
 import HomeNews from './components/Home/HomeNews.vue'
+import HomeSiteMap from './components/Home/HomeSiteMap.vue'
 </script>
 
