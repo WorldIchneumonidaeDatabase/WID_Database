@@ -1,6 +1,6 @@
 <template>
   <article
-    class="group flex flex-col rounded-2xl bg-base-foreground ring-1 ring-base-border/40 hover:ring-primary-color/50 dark:hover:ring-secondary-color/50 hover:shadow-lg transition-all p-6"
+    class="group relative flex flex-col cursor-pointer rounded-2xl bg-base-foreground ring-1 ring-base-border/40 hover:ring-primary-color/50 dark:hover:ring-secondary-color/50 hover:shadow-lg transition-all p-6"
   >
     <div
       v-if="date"
@@ -16,19 +16,20 @@
     </div>
 
     <h3 class="mt-3 text-lg font-semibold leading-snug text-base-content">
+      <!-- the title link covers the whole card (after:absolute inset-0), so the entire card is clickable -->
       <RouterLink
         :to="`/news/${news.id}`"
-        class="hover:text-primary-color dark:hover:text-secondary-color"
+        class="group-hover:text-primary-color dark:group-hover:text-secondary-color after:absolute after:inset-0 after:rounded-2xl after:content-['']"
         >{{ news.title }}</RouterLink
       >
     </h3>
-    <div
-      class="mt-2 text-sm leading-relaxed text-base-content/70 line-clamp-3 flex-grow"
-      v-html="news.content"
-    />
+    <p class="mt-2 text-sm leading-relaxed text-base-content/70 line-clamp-3 flex-grow">
+      {{ excerpt }}
+    </p>
     <RouterLink
       :to="`/news/${news.id}`"
-      class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-color dark:text-secondary-color"
+      tabindex="-1"
+      class="relative mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-color dark:text-secondary-color"
     >
       Read more
       <span
@@ -41,7 +42,9 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue'
+
+const props = defineProps({
   news: {
     type: Object,
     required: true
@@ -52,6 +55,20 @@ defineProps({
     default: true
   }
 })
+
+// plain-text preview: no images or quote boxes inside the card
+const excerpt = computed(() =>
+  String(props.news.content || '')
+    .replace(/<(img|figure)[^>]*>/gi, ' ')
+    .replace(/<\/h[1-6]>/gi, '. ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+)
 
 const typeLabel = (t) => String(t).replace(/([a-z])([A-Z])/g, '$1 $2')
 </script>
