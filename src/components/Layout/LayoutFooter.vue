@@ -150,8 +150,8 @@
               class="text-white/70 underline decoration-white/30 hover:text-white"
               >CC BY-NC-SA 4.0</a
             >, except where otherwise noted.</span>
-          <a
-            href="/news.xml"
+          <RouterLink
+            to="/rss"
             class="ml-1 inline-flex items-center gap-1 text-white/70 hover:text-white"
             title="WID news feed (RSS)"
             ><svg
@@ -160,7 +160,7 @@
               fill="currentColor"
               aria-hidden="true"
             ><circle cx="6.2" cy="17.8" r="2.2" /><path d="M4 10.5v3a6.5 6.5 0 0 1 6.5 6.5h3A9.5 9.5 0 0 0 4 10.5Zm0-6v3A12.5 12.5 0 0 1 16.5 20h3A15.5 15.5 0 0 0 4 4.5Z" /></svg>
-            News RSS</a
+            News RSS</RouterLink
           >
         </p>
         <p class="[&>*:not(:last-child)]:after:content-['·'] [&>*:not(:last-child)]:after:mx-1.5">
