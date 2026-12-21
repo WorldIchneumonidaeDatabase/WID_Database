@@ -32,6 +32,8 @@
       class="!bg-transparent !border-0"
     />
 
+    <GbifPublisherCard section-class="pb-12" />
+
     <section class="container mx-auto px-4 pb-16">
       <h2 class="text-2xl font-bold tracking-tight">WID logos</h2>
       <p class="mt-2 max-w-2xl text-base-content/70">
@@ -77,6 +79,7 @@
 import PageHeader from './components/Home/PageHeader.vue'
 import HomeIcon from './components/Home/HomeIcon.vue'
 import HomeCite from './components/Home/HomeCite.vue'
+import GbifPublisherCard from './components/Home/GbifPublisherCard.vue'
 
 const { base_url = '/' } = __APP_ENV__
 const img = (file) => (base_url + '/images/' + file).replace('//', '/')

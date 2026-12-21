@@ -30,6 +30,8 @@
         v-for="item in news"
         :key="item.id"
         :news="item"
+        :featured="news.length === 1"
+        :class="news.length === 1 && 'md:col-span-3'"
       />
     </div>
 

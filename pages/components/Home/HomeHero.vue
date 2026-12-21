@@ -62,6 +62,24 @@
           width="654"
           height="352"
         />
+        <!-- GBIF data publisher badge, centred under the wasp -->
+        <a
+          v-if="gbifUrl"
+          :href="gbifUrl"
+          target="_blank"
+          rel="noopener"
+          class="wid-gbif-badge relative z-10 mx-auto mt-6 lg:mt-8 flex w-fit items-center gap-3 rounded-2xl px-4 py-2.5 bg-white/10 backdrop-blur-md ring-1 ring-white/20 shadow-lg shadow-black/20 hover:bg-white/15 hover:ring-white/35 transition-colors"
+        >
+          <img
+            :src="gbifLogo"
+            alt="GBIF"
+            class="h-8 w-auto"
+          />
+          <span class="border-l border-white/25 pl-3 text-left leading-tight">
+            <span class="block text-[11px] uppercase tracking-wider text-white/60">Endorsed</span>
+            <span class="block text-sm font-semibold text-white">Data publisher on GBIF</span>
+          </span>
+        </a>
       </figure>
     </div>
   </section>
@@ -71,8 +89,9 @@
 import HomeIcon from './HomeIcon.vue'
 import GlobalSearch from '../Search/GlobalSearch.vue'
 
-const { base_url = '/' } = __APP_ENV__
+const { base_url = '/', gbif_publisher_url: gbifUrl } = __APP_ENV__
 const waspUrl = (base_url + '/images/logoWid_wasp.png').replace('//', '/')
+const gbifLogo = (base_url + '/images/gbif-logo-white.svg').replace('//', '/')
 
 const quickLinks = [
   { label: 'Subfamilies', to: '/subfamilies', icon: 'table' },

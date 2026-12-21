@@ -14,6 +14,7 @@
     </PageHeader>
     <AboutMap />
     <AboutList />
+    <GbifPublisherCard section-class="pb-16" />
   </div>
 </template>
 
@@ -21,4 +22,5 @@
 import PageHeader from './components/Home/PageHeader.vue'
 import AboutList from './components/Section/map/AboutList.vue'
 import AboutMap from './components/Section/map/AboutMap.vue'
+import GbifPublisherCard from './components/Home/GbifPublisherCard.vue'
 </script>

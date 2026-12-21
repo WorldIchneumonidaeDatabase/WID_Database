@@ -4,7 +4,21 @@
       eyebrow="News"
       title="News & announcements"
       subtitle="Project updates from the WID team, followed by the latest names and references added to the database."
-    />
+    >
+      <a
+        href="/news.xml"
+        class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 hover:bg-white/10"
+        title="Follow WID news in your feed reader (RSS)"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-4 w-4 text-orange-400"
+          fill="currentColor"
+          aria-hidden="true"
+        ><circle cx="6.2" cy="17.8" r="2.2" /><path d="M4 10.5v3a6.5 6.5 0 0 1 6.5 6.5h3A9.5 9.5 0 0 0 4 10.5Zm0-6v3A12.5 12.5 0 0 1 16.5 20h3A15.5 15.5 0 0 0 4 4.5Z" /></svg>
+        Follow by RSS
+      </a>
+    </PageHeader>
 
     <section class="container mx-auto px-4 py-10 sm:py-12">
       <PinnedNews
@@ -34,6 +48,8 @@
           :key="item.id"
           :news="item"
           :date="show_date"
+          :featured="store.news.length === 1"
+          :class="store.news.length === 1 && 'md:col-span-2 lg:col-span-3'"
         />
       </div>
 

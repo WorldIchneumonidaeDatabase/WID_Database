@@ -79,7 +79,7 @@ function setHead(html, re, tag) {
 
 // index.html with a page's own title/description/address, plus a short text block for
 // crawlers that do not run JavaScript (removed as soon as the page runs)
-function page({ urlPath, title, description, heading }) {
+function page({ urlPath, title, description, heading, image, type }) {
   const url = SITE + urlPath
   let html = template
   html = setHead(html, /<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -88,6 +88,14 @@ function page({ urlPath, title, description, heading }) {
   html = setHead(html, /<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(description)}" />`)
   html = setHead(html, /<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${esc(url)}" />`)
   html = setHead(html, /<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${esc(url)}" />`)
+  if (image) {
+    // own share image (e.g. a news cover): drop the default size, which belongs to the default image
+    html = setHead(html, /<meta property="og:image" [^>]*>/, `<meta property="og:image" content="${esc(image)}" />`)
+    html = html.replace(/\s*<meta property="og:image:(width|height)"[^>]*>/g, '')
+    html = setHead(html, /<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${esc(image)}" />`)
+    html = setHead(html, /<meta name="twitter:card"[^>]*>/, `<meta name="twitter:card" content="summary_large_image" />`)
+  }
+  if (type) html = setHead(html, /<meta property="og:type"[^>]*>/, `<meta property="og:type" content="${esc(type)}" />`)
   if (heading) {
     const block =
       `<div id="seo-static"><h1>${esc(heading)}</h1><p>${esc(description)}</p></div>` +
@@ -152,6 +160,73 @@ for (const key of keys) {
   const urlPath = `/key/${key.id}/`
   write(urlPath, page({ urlPath, title: `${title} - ${NAME}`, description, heading: title }))
   nKeys++
+}
+
+// News posts (/news/<id>): own title, summary and share image (the post's first image)
+let nNews = 0
+const newsItems = await getAll('news').catch(() => [])
+for (const n of newsItems) {
+  const md = String(n.body || '')
+  let firstImage = (md.match(/!\[[^\]]*\]\((https?:[^)\s]+)/) || [])[1]
+  // a transparent graphic makes a poor share preview: use <name>-og.jpg next to it if the site has one
+  if (firstImage && /\.(png|svg)(\?|$)/i.test(firstImage)) {
+    const u = new URL(firstImage)
+    const og = u.pathname.replace(/\.(png|svg)$/i, '-og.jpg')
+    if (fs.existsSync(path.join(root, 'public', og))) firstImage = u.origin + og
+  }
+  const text = strip(String(n.body_html || '').replace(/<\/(h[1-6]|p|li|blockquote)>/gi, '. ').replace(/<[^>]+>/g, ' ').replace(/(\.\s*){2,}/g, '. ')).replace(/^[.\s]+/, '').replace(/\s+([.,;:])/g, '$1')
+    .replace(/^\s*/, '')
+    .slice(0, 400)
+  const description = (text.length > 200 ? text.slice(0, 200).replace(/\s+\S*$/, '') + '…' : text) || `${n.title} — ${NAME}`
+  const urlPath = `/news/${n.id}/`
+  write(urlPath, page({ urlPath, title: `${n.title} - ${NAME}`, description, heading: n.title, image: firstImage, type: 'article' }))
+  nNews++
+}
+
+// RSS feed of the news (dist/news.xml): newest first, with summary and link
+{
+  const cdata = (t) => `<![CDATA[${String(t).replace(/]]>/g, ']]]]><![CDATA[>')}]]>`
+  const items = [...newsItems]
+    .sort((a, b) => new Date(b.display_start || b.created_at) - new Date(a.display_start || a.created_at))
+    .slice(0, 30)
+    .map((n) => {
+      const link = `${SITE}/news/${n.id}/`
+      const date = new Date(n.display_start || n.created_at).toUTCString()
+      const summary = strip(String(n.body_html || '').replace(/<\/(h[1-6]|p|li|blockquote)>/gi, '. ').replace(/<[^>]+>/g, ' ').replace(/(\.\s*){2,}/g, '. '))
+        .replace(/^[.\s]+/, '')
+        .replace(/\s+([.,;:])/g, '$1')
+      const short = summary.length > 400 ? summary.slice(0, 400).replace(/\s+\S*$/, '') + '…' : summary
+      return [
+        '    <item>',
+        `      <title>${esc(n.title)}</title>`,
+        `      <link>${esc(link)}</link>`,
+        `      <guid isPermaLink="true">${esc(link)}</guid>`,
+        `      <pubDate>${date}</pubDate>`,
+        n.creator ? `      <dc:creator>${esc(n.creator)}</dc:creator>` : '',
+        `      <description>${esc(short)}</description>`,
+        n.body_html ? `      <content:encoded>${cdata(n.body_html)}</content:encoded>` : '',
+        '    </item>'
+      ]
+        .filter(Boolean)
+        .join('\n')
+    })
+  const rss = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">',
+    '  <channel>',
+    `    <title>${esc(NAME)} – News</title>`,
+    `    <link>${esc(SITE)}/news/</link>`,
+    `    <atom:link href="${esc(SITE)}/news.xml" rel="self" type="application/rss+xml" />`,
+    `    <description>${esc(`Project updates and announcements from the ${NAME}.`)}</description>`,
+    '    <language>en</language>',
+    `    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>`,
+    `    <image><url>${esc(SITE)}/images/wid-logo.png</url><title>${esc(NAME)} – News</title><link>${esc(SITE)}/news/</link></image>`,
+    ...items,
+    '  </channel>',
+    '</rss>',
+    ''
+  ].join('\n')
+  fs.writeFileSync(path.join(dist, 'news.xml'), rss)
 }
 
 // Extra pages from config/seo.yml (e.g. genus profiles)
@@ -233,5 +308,5 @@ fs.writeFileSync(
 fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 
 console.log(
-  `SEO pages: ${nTaxa} taxa, ${nKeys} keys, ${nExtra} extra, ${nSub} subfamily overviews, ${fixed.size} fixed; sitemap with ${urls.length} addresses (${((Date.now() - t0) / 1000).toFixed(1)} s)`
+  `SEO pages: ${nTaxa} taxa, ${nKeys} keys, ${nNews} news, ${nExtra} extra, ${nSub} subfamily overviews, ${fixed.size} fixed; sitemap with ${urls.length} addresses (${((Date.now() - t0) / 1000).toFixed(1)} s)`
 )

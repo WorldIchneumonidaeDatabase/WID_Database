@@ -6,3 +6,5 @@
   # The citation lists the team of the About page (pages/components/Section/map/AboutMapData.js);
   # project_authors above is only a fallback. This person always comes last:
   project_authors_last: Di Giovanni
+  # WID's page as a GBIF data publisher (footer badge, About, How to cite)
+  gbif_publisher_url: https://www.gbif.org/publisher/c1b3ab12-84bb-4ced-9829-d0c2a7709d8c
